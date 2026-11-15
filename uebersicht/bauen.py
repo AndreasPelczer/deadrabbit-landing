@@ -33,6 +33,11 @@ NOTIZ = {
     'cuore/mandala.html': 'für Geschenke: …/mandala.html?fuer=dich',
     'arcade/index.html': 'Kurzadresse pelczer.de/arcade → Sumpf-Automat',
 }
+# PDFs auf pelczer.de: Titel von Hand (PDFs haben kein <title>, und noindex geht bei PDFs nicht)
+PDF_TITEL = {
+    'mopsinho/Mopsinho-Bem-vindo.pdf': ('Mopsinho – Bem-vindo (PDF, 11 Folien, PT)',
+                                        'für den Kontakt in Brasilien · Stand November 2026 · deutsche Fassung in den Folien-Notizen'),
+}
 # Kundenseiten mit eigener Domain (eigenes Repo, nicht auf pelczer.de) – Pfad = Thema-Schlüssel, Datum aus deren git
 EXTERN = [
     dict(pfad='cuore/', adresse='ambiente-con-cuore.de', titel='Ambiente con Cuore – die echte Seite (eigene Domain)',
@@ -61,6 +66,10 @@ def seiten():
         yield dict(pfad=pfad, url=url, titel=titel, datum=datum,
                    versteckt='noindex' in text.lower(),
                    start=pfad in verlinkt or url in verlinkt or url.rstrip('/') in verlinkt)
+    for pfad in os_('git', 'ls-files', '*.pdf').split():
+        titel, notiz = PDF_TITEL.get(pfad, (Path(pfad).name, ''))
+        datum = os_('git', 'log', '-1', '--format=%cs', '--', pfad).strip()
+        yield dict(pfad=pfad, url=pfad, titel=titel, datum=datum, versteckt=False, start=False, notiz=notiz)
     for x in EXTERN:
         index = (x['repo'] / 'index.html').read_text(errors='ignore') if (x['repo'] / 'index.html').exists() else ''
         datum = subprocess.run(['git', 'log', '-1', '--format=%cs'], cwd=x['repo'], capture_output=True, text=True).stdout.strip()
