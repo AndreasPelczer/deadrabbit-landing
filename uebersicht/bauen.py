@@ -19,10 +19,13 @@ THEMEN = [
     ('Kunden: Pizza-Schmiede', ('pizza/',)),
     ('Kunden: weitere', ('ronny/', 'tattoo-opening', 'goldschmitt-bau', 'weetech/')),
     ('Spiele & Arcade', ('arcade/', 'huette/', 'altstadt/', 'dorf/')),
+    ('Wertheim & Geschichte', ('wertheim/',)),
     ('Mopsinho (Pflege-App, eigene Domains)', ('mopsinho/',)),
     ('Mops / iMOPS / baumops', ('imops', 'gastro-grid', 'baumops-logikplan/', 'construction-grid-logikplan/', 'scrummops')),
     ('Bücher & Leseproben', ('books/', 'leseprobe-')),
     ('Apps (App Store)', ('apps/', 'fuer-schulen', 'wattwandern')),
+    ('Werkstatt & Basteln', ('werkstatt/',)),
+    ('Selbstständigkeit', ('selbststaendig/',)),
     ('Rechtliches', ('legal/',)),
     ('Startseite', ('index.html',)),
 ]
@@ -38,6 +41,63 @@ PDF_TITEL = {
     'mopsinho/Mopsinho-Bem-vindo.pdf': ('Mopsinho – Bem-vindo (PDF, 11 Folien, PT)',
                                         'für den Kontakt in Brasilien · Stand November 2026 · deutsche Fassung in den Folien-Notizen'),
 }
+# Aus der Werkschau (claude.ai/artifact/PDtoEe2ZU3ibSsVwcJSQ5b, Stand 09.11.): private Artefakte, öffnen nur mit Andreas' Login.
+# 🔴 Repo ist öffentlich: nichts mit Kundendaten oder Privatem (weggelassen: LV-Skelett eines Bauherrn, Aura-125-Modell,
+# Gründungs-Weiche, Konten absichern, Morgenbriefing, die doppelte „Blatt“-Fassung).
+ARTEFAKTE = [  # (Thema-Pfad, Datum, Titel, Artefakt-Id)
+    ('werkstatt/', '2026-10-28', 'Pi-Werkbank – Steckpläne, Pico, Kühlschrank-Wächter', 'EvCULEV8xkJQKi1jV3nNeg'),
+    ('mopsinho/', '2026-10-25', 'Medi-Mops Bauplan', 'KAuzxpgbHpUaFHZCHijwrM'),
+    ('mopsinho/', '2026-10-19', 'Medi-Mops – Willkommen (Deutsch)', 'Hz5JwL5LUqJuWXkSCLMAqJ'),
+    ('mopsinho/', '2026-11-15', 'Mopsinho – Bem-vindo (Folien, PT)', 'DXpHHfb4JkkdQdEhyF5djD'),
+    ('mopsinho/', '2026-10-19', 'Medi-Mops Brasil – Plan mit Recherche', 'TSQEALWZAdXvh5mgyRFiLA'),
+    ('imops', '2026-09-21', 'Wo der Mops steht', 'P7ybAevpUML9699mwDSNcZ'),
+    ('imops', '2026-10-19', 'Mops – Werbekonzepte · D + BR', 'LQGteKVmHh9ShSutapkrVi'),
+    ('imops', '2026-10-10', 'Mops-Bautafel 10.10.', 'RAz4sMVL1YNUrfXgBHsSLU'),
+    ('imops', '2026-10-01', 'Vom Global zum Mopskernel', 'BY7tQsmA2LF7eQHfMg91RP'),
+    ('imops', '2026-09-25', 'Was der Mops kann', 'MFMoZ9Whxno8AcRNzxxyHE'),
+    ('imops', '2026-09-24', 'Wie weit ist der Mops', 'TNvudgmoMQc3vFrJv2JKD1'),
+    ('imops', '2026-09-23', 'iMOPS Kernel-Umbau', 'A7CyywQu6pR1TYWtdEKgkT'),
+    ('imops', '2026-09-21', 'Kontrolle ohne Überwachung', 'HA4pWXtnRawLkTDg1ebZxe'),
+    ('imops', '2026-09-21', 'Nachunternehmer im Mops', '1ubCzix3UtVMVJ6G5sKXNB'),
+    ('imops', '2026-09-21', 'Was morgen dran wäre', 'Cgmy5rmmVQBin5zeX3vRen'),
+    ('imops', '2026-09-20', 'Ablaufplan-Skizze', 'Uc6mpQ6X9bgqHXNvLWgsve'),
+    ('imops', '2026-09-20', 'Material & Bestellung', 'KbixfHH6j86Nv6jYGF8BLQ'),
+    ('imops', '2026-09-20', 'Preis-Wächter', 'WHWfgMuEXYXzgwDcLi1TKW'),
+    ('imops', '2026-09-20', 'Klickplan – heute gebaut', 'RX1vKVDMW5YFZ9C4y2Hf8j'),
+    ('imops', '2026-09-20', 'Klickplan – Zeit & Dienstplan', 'AAHhPGDa192V4PW4szpGpY'),
+    ('imops', '2026-09-20', 'Zeit im Canvas', '1s4gvVDu8QgQi8rToUSN8T'),
+    ('imops', '2026-09-20', 'Paolo · Übergabe-Fluss', '5u9MNAxaGCQ4ZY949avApK'),
+    ('imops', '2026-09-19', 'Mops-Klickplan', 'Hm5FHrShM6LMtCgGYihn5n'),
+    ('imops', '2026-09-19', 'iMOPS Feature-Tracker', 'Q2d1e8DBXsRVm7AujeMKuJ'),
+    ('imops', '2026-09-19', 'iMOPS vs. PlanCraft vs. BauSU', 'EsN5Mghv4nxQb1pSbDkaQa'),
+    ('imops', '2026-09-18', 'Raphis LV-Tisch', 'XeZmbzKVwFhCsxpmZVbayE'),
+    ('imops', '2026-09-18', 'Raphis Bon', 'EnXCgsCoZkcLfwGddpW7Uz'),
+    ('imops', '2026-09-17', 'iMOPS Testliste', '7GUPBuLxGzirzSufmGQpgK'),
+    ('imops', '2026-09-16', 'Dezimalstunden-Rechner', 'E7NcgeEM5JY3n2fKcTuKqo'),
+    ('imops', '2026-09-16', 'Mops Engine – Kalkulationspipeline', '6QQhBMALh6ej9M9CvRxQbN'),
+    ('imops', '2026-09-14', 'Wie der Mops jede Zahl rechnet', 'BXeGnrLQhRVyDxyubZy9wV'),
+    ('imops', '2026-09-14', 'Was bleibt dem Chef? (Rechner)', 'D3CBcpZJ3ZF3CHekF4BDAu'),
+    ('imops', '2026-09-14', 'Bagger – Zeit für 1 m³ (Rechner)', '5a2yHXWroAAUXvinXPmLJR'),
+    ('imops', '2026-09-14', 'Pläne & Leistungsverzeichnis', 'Q9427n7D95MZeWVVLjjzvY'),
+    ('imops', '2026-09-14', 'Gesellenstück Hofeinfahrt', 'Tq2DLVmfeGFEbnXUu7VGns'),
+    ('imops', '2026-09-13', 'Hofeinfahrt · Auftrag bis Rechnung', '7AwxPNj3ME1nkCjCiXs6f2'),
+    ('imops', '2026-08-26', 'Wie der Mops Bauteilnamen liest', 'BakwpM3d62yCWkKvsRf2r2'),
+    ('cuore/', '2026-10-23', 'Cuore Textabgleich', 'SH5T2WrPrJkgnKjS4E4RWL'),
+    ('pizza/', '2026-10-16', 'Pizza-Schmiede – was wir noch brauchen', 'WWsydmvc4wnXJfwb8G7qVb'),
+    ('funk/', '2026-09-25', 'Samstag bei Romina (Funk)', 'JHQ1m1VxUVYGLzzwPnPqN5'),
+    ('funk/', '2026-09-23', 'Termin wählen – Containerdienst Funk', 'J5ZmH7JrdKB7v67LW5yzCp'),
+    ('funk/', '2026-08-31', 'Funk Altdaten-Putzliste', 'HRwPEtS8qpbk8y81DWhxeK'),
+    ('ronny/', '2026-09-24', 'Dienstag bei Ronny', 'HMPpoj3PCv2vnRabrZJeA8'),
+    ('rentus/', '2026-07-27', 'RENT US Glanzgarage – Leistungsübersicht', 'MAemD11PDGVeVAvAsirGaA'),
+    ('selbststaendig/', '2026-09-14', 'Was muss deine Stunde kosten? (Rechner)', 'WwGTpo6gNW3hgmHpHc2ew8'),
+    ('wertheim/', '2026-10-13', 'Wertheim zu Fuß', '7aZWY52ahnMNBXTGyQEE3o'),
+    ('wertheim/', '2026-10-13', 'Wertheimer Zeitstrahl', 'VDC8cx5if7zPzDyT5NCAVV'),
+    ('wertheim/', '2026-10-08', 'Wertheimer Häuserbuch', 'Auj19wMt9wqurcEsBhvSyW'),
+    ('wertheim/', '2026-10-07', 'Wertheimer Fotoliste', 'HG5TheL3rw6Qgo6VQSnQDN'),
+    ('dorf/', '2026-10-02', 'URPHAED – Das Dorf', 'GQJpk5xmSJkzeb88DSG9RW'),
+    ('sonstiges/', '2026-09-18', 'Das Blatt, das Wurzeln schlug', 'SnxqddQrAeedzCoKtrzv9E'),
+    ('sonstiges/', '2026-11-09', 'Werkschau – alle Artefakte auf einen Blick', 'PDtoEe2ZU3ibSsVwcJSQ5b'),
+]
 # Kundenseiten mit eigener Domain (eigenes Repo, nicht auf pelczer.de) – Pfad = Thema-Schlüssel, Datum aus deren git
 EXTERN = [
     dict(pfad='cuore/', adresse='ambiente-con-cuore.de', titel='Ambiente con Cuore – die echte Seite (eigene Domain)',
@@ -70,6 +130,9 @@ def seiten():
         titel, notiz = PDF_TITEL.get(pfad, (Path(pfad).name, ''))
         datum = os_('git', 'log', '-1', '--format=%cs', '--', pfad).strip()
         yield dict(pfad=pfad, url=pfad, titel=titel, datum=datum, versteckt=False, start=False, notiz=notiz)
+    for thema_pfad, datum, titel, aid in ARTEFAKTE:
+        yield dict(pfad=thema_pfad + '!claude:' + aid, url='https://claude.ai/artifact/' + aid, titel=titel, datum=datum,
+                   versteckt=True, start=False, privat=True, anzeige='claude.ai · Artefakt')
     for x in EXTERN:
         index = (x['repo'] / 'index.html').read_text(errors='ignore') if (x['repo'] / 'index.html').exists() else ''
         datum = subprocess.run(['git', 'log', '-1', '--format=%cs'], cwd=x['repo'], capture_output=True, text=True).stdout.strip()
@@ -101,7 +164,10 @@ def bauen():
             marken = []
             if s['start']:
                 marken.append('<span class="m start">auf Startseite</span>')
-            marken.append('<span class="m vers">nicht bei Google</span>' if s['versteckt'] else '<span class="m oeff">bei Google</span>')
+            if s.get('privat'):
+                marken.append('<span class="m priv">nur mit Login</span>')
+            else:
+                marken.append('<span class="m vers">nicht bei Google</span>' if s['versteckt'] else '<span class="m oeff">bei Google</span>')
             n = s.get('notiz') or NOTIZ.get(s['pfad'])
             notiz = f'<div class="notiz">{e(n)}</div>' if n else ''
             href = s['url'] if s['url'].startswith('https://') else '/' + s['url']
@@ -156,6 +222,7 @@ section li a:hover .t{color:var(--green)}
 .m{font-size:.7rem;padding:2px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
 .m.start{color:var(--green);border-color:#1f7d4c}
 .m.vers{color:var(--muted)}
+.m.priv{color:#8a7fd0;border-color:#4b4380}
 .m.oeff{color:var(--amber);border-color:#6b5220}
 .notiz{flex-basis:100%;font-size:.8rem;color:var(--soft)}
 .leer{color:var(--muted);display:none}
