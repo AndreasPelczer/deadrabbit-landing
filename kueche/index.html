@@ -99,6 +99,11 @@ pre.zettel{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-br
   background:var(--papier-2);border:1px solid var(--linie);border-radius:3px;padding:1rem;margin:1.2rem 0 0;max-height:26rem;overflow:auto}
 .stand{font-family:var(--mono);font-size:.82rem;margin-top:.8rem}
 .stand.ok{color:var(--frei)} .stand.na{color:var(--tinte-2)}
+.vorlage{margin-top:.9rem}
+.vorlage summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--marke)}
+.vorlage pre{font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;word-break:break-word;
+  background:var(--papier);border:1px solid var(--linie);border-radius:3px;padding:.9rem;margin:.7rem 0}
+.vorlage .knopf{font-size:.85rem;padding:.45rem .9rem}
 .kontakt{font-family:var(--mono);font-size:1rem;background:var(--papier-2);
   border:1px solid var(--linie);border-radius:3px;padding:.9rem 1rem;line-height:1.8}
 .kontakt a{color:var(--marke);font-weight:500}
@@ -176,6 +181,52 @@ footer code{font-family:var(--mono);font-size:.82em}
       <h2>Wie kommen die Lieferanten-Datenblätter rein?</h2>
       <p class="hint">Das ist die Frage, die über die Dauer entscheidet. Wenn die Datenblätter gesammelt
       sind, geht es schnell. Wenn man sie suchen muss, dauert das Suchen länger als das Eintippen.</p>
+
+      <div class="merk">
+        <p><strong>Falls ihr sie nicht habt: ihr habt ein Recht darauf.</strong>
+        Nach <strong>Art. 8 Abs. 8 LMIV</strong> muss ein Lieferant dafür sorgen, dass der
+        Betrieb, der bei ihm kauft, „ausreichende Informationen erhält", um seine eigenen
+        Kennzeichnungspflichten erfüllen zu können. Bei loser Ware steht dasselbe in Abs. 6,
+        bei vorverpackter in Abs. 7 — dort dürfen die Angaben auch auf den Handelspapieren
+        stehen. Du bittest also nicht um einen Gefallen.</p>
+        <p style="margin-top:.6rem">Entscheidend ist nur, <em>wie</em> du fragst. „Schicken Sie
+        mir die Datenblätter" bringt dir dreihundert PDFs. Frag nach <strong>einer Datei mit
+        den Artikeln, die ihr bezieht</strong> — dann bekommst du eine Tabelle, und wir sind
+        in Tagen fertig statt in Wochen.</p>
+        <details class="vorlage">
+          <summary>Fertiger Text für den Außendienst — zum Kopieren</summary>
+          <pre id="liefertext">Betreff: Allergene und Zusatzstoffe zu unserem Artikelstamm — Kundennummer [eintragen]
+
+Sehr geehrte Damen und Herren,
+
+wir stellen unsere Allergen- und Zusatzstoffdokumentation auf ein System um und
+benötigen dafür Ihre Produktangaben in verarbeitbarer Form.
+
+Bitte senden Sie uns eine Datei (Excel oder CSV) mit allen Artikeln, die wir bei
+Ihnen beziehen, und je Artikel:
+
+  - Artikelnummer und Bezeichnung
+  - Gebindegröße
+  - die 14 Allergene nach Anhang II der VO (EU) Nr. 1169/2011
+  - die kennzeichnungspflichtigen Zusatzstoffe
+  - das Zutatenverzeichnis
+
+Einzelne PDF-Datenblätter helfen uns nicht weiter — wir benötigen den Artikelstamm
+in einer Datei.
+
+Bitte nennen Sie uns außerdem den Stand der Angaben und auf welchem Weg Sie uns
+über Rezepturänderungen informieren.
+
+Rechtsgrundlage ist Artikel 8 Absatz 6 bis 8 der Verordnung (EU) Nr. 1169/2011.
+
+Falls Sie ein Kundenportal mit Spezifikationsexport anbieten, genügt uns auch ein
+Zugang dorthin.
+
+Vielen Dank und freundliche Grüße</pre>
+          <button type="button" class="knopf zweit" data-kopieren="liefertext">Text kopieren</button>
+        </details>
+      </div>
+
       <fieldset>
         <div class="wahl">
           <label class="opt"><input type="radio" name="f2" value="PDF per Mail, gesammelt"><span><strong>PDF per Mail — und gesammelt</strong><em>Liegen in einem Ordner, man findet sie</em></span></label>
@@ -431,6 +482,21 @@ footer code{font-family:var(--mono);font-size:.82em}
       setzeStand('Konnte nicht geschickt werden. Bitte den Text unten kopieren und mir schicken.', false);
     });
   }
+
+  // Kopier-Knoepfe fuer feste Textbloecke (Lieferanten-Vorlage)
+  document.querySelectorAll('[data-kopieren]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var el = document.getElementById(b.getAttribute('data-kopieren'));
+      if(!el) return;
+      var markieren = function(){ var r = document.createRange(); r.selectNodeContents(el);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+      var fertig = function(){ var alt = b.textContent; b.textContent = 'Kopiert ✓';
+        setTimeout(function(){ b.textContent = alt; }, 2000); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(el.textContent).then(fertig).catch(markieren);
+      } else { markieren(); }
+    });
+  });
 
   bogen.addEventListener('input', entwurfSchreiben);
   bogen.addEventListener('change', entwurfSchreiben);
