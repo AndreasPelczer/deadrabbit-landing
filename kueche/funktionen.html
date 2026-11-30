@@ -1,0 +1,634 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gastromops Funktionskarte</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: ein senkrechter Pass — Stationen untereinander, jede mit Kopfband und Inhalt. */
+  :root {
+    --stahl:        #eceef0;
+    --stahl-tief:   #dfe3e7;
+    --karte:        #ffffff;
+    --tinte:        #15191d;
+    --tinte-leise:  #5a646d;
+    --linie:        #c9d0d7;
+    --messing:      #9a6b1f;
+    --gruen:        #1f7a3d;
+    --orange:       #b35c00;
+    --rot:          #b3261e;
+    --gruen-feld:   #e4f2e8;
+    --orange-feld:  #fbeedd;
+    --rot-feld:     #fbe6e4;
+    --schrift-kopf: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --schrift-text: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --schrift-code: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --stahl:       #14181c;
+      --stahl-tief:  #0e1114;
+      --karte:       #1c2127;
+      --tinte:       #e8ecef;
+      --tinte-leise: #99a4ae;
+      --linie:       #333c45;
+      --messing:     #d9a84e;
+      --gruen:       #5bbd7d;
+      --orange:      #e59a4a;
+      --rot:         #f08077;
+      --gruen-feld:  #16301f;
+      --orange-feld: #33240f;
+      --rot-feld:    #351a18;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --stahl:       #14181c;
+    --stahl-tief:  #0e1114;
+    --karte:       #1c2127;
+    --tinte:       #e8ecef;
+    --tinte-leise: #99a4ae;
+    --linie:       #333c45;
+    --messing:     #d9a84e;
+    --gruen:       #5bbd7d;
+    --orange:      #e59a4a;
+    --rot:         #f08077;
+    --gruen-feld:  #16301f;
+    --orange-feld: #33240f;
+    --rot-feld:    #351a18;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--stahl);
+    color: var(--tinte);
+    font-family: var(--schrift-text);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .bahn {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* ---- Kopf ---- */
+  .kopf {
+    background: var(--stahl-tief);
+    border-bottom: 1px solid var(--linie);
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 2.6rem);
+    padding-bottom: 2.4rem;
+  }
+  .marke {
+    font-family: var(--schrift-code);
+    font-size: .72rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--messing);
+    margin: 0 0 .7rem;
+  }
+  h1 {
+    font-family: var(--schrift-kopf);
+    font-weight: 800;
+    font-size: clamp(2rem, 6vw, 3.1rem);
+    line-height: 1.04;
+    letter-spacing: -.02em;
+    margin: 0 0 .6rem;
+    text-wrap: balance;
+  }
+  .unterzeile {
+    max-width: 62ch;
+    color: var(--tinte-leise);
+    margin: 0 0 1.6rem;
+    font-size: 1.02rem;
+  }
+  .zahlen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem 2.2rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .zahlen li { min-width: 0; }
+  .zahlen b {
+    display: block;
+    font-family: var(--schrift-kopf);
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .zahlen span {
+    font-size: .78rem;
+    color: var(--tinte-leise);
+    letter-spacing: .04em;
+  }
+
+  /* ---- Stationen ---- */
+  section { padding-block: 2.8rem; border-bottom: 1px solid var(--linie); }
+  .stationskopf { display: flex; align-items: baseline; gap: .8rem; margin-bottom: .4rem; flex-wrap: wrap; }
+  .nummer {
+    font-family: var(--schrift-code);
+    font-size: .74rem;
+    color: var(--messing);
+    letter-spacing: .1em;
+  }
+  h2 {
+    font-family: var(--schrift-kopf);
+    font-size: clamp(1.3rem, 3.4vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .vorspann { color: var(--tinte-leise); max-width: 66ch; margin: 0 0 1.5rem; }
+
+  /* ---- Die Kette ---- */
+  .kette { display: grid; gap: .55rem; }
+  .glied {
+    display: grid;
+    grid-template-columns: 2.1rem 1fr auto;
+    align-items: start;
+    gap: .9rem;
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-left: 4px solid var(--gruen);
+    border-radius: 3px;
+    padding: .85rem 1rem;
+  }
+  .glied.fehlt { border-left-color: var(--rot); }
+  .glied.teil  { border-left-color: var(--orange); }
+  .glied-nr {
+    font-family: var(--schrift-code);
+    font-size: .95rem;
+    color: var(--tinte-leise);
+    padding-top: .1rem;
+  }
+  .glied h3 { font-family: var(--schrift-kopf); font-size: 1rem; margin: 0 0 .15rem; font-weight: 600; }
+  .glied p { margin: 0; font-size: .89rem; color: var(--tinte-leise); }
+  .glied code { font-family: var(--schrift-code); font-size: .82rem; }
+
+  .marker {
+    font-family: var(--schrift-code);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .2rem .5rem;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .m-gebaut { background: var(--gruen-feld); color: var(--gruen); }
+  .m-teil   { background: var(--orange-feld); color: var(--orange); }
+  .m-fehlt  { background: var(--rot-feld); color: var(--rot); }
+
+  /* ---- Reiter ---- */
+  .reiter { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .7rem; }
+  .reiter article {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-radius: 3px;
+    padding: .9rem 1rem;
+    min-width: 0;
+  }
+  .reiter h3 {
+    font-family: var(--schrift-kopf);
+    font-size: .98rem;
+    margin: 0 0 .3rem;
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    align-items: baseline;
+  }
+  .reiter h3 em {
+    font-style: normal;
+    font-family: var(--schrift-code);
+    font-size: .68rem;
+    color: var(--tinte-leise);
+  }
+  .reiter p { margin: 0; font-size: .86rem; color: var(--tinte-leise); }
+
+  /* ---- Listen ---- */
+  .funktionen {
+    columns: 2;
+    column-gap: 2rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .funktionen li {
+    break-inside: avoid;
+    padding: .34rem 0;
+    border-bottom: 1px dotted var(--linie);
+    font-size: .92rem;
+    display: flex;
+    justify-content: space-between;
+    gap: .6rem;
+  }
+  .funktionen .neu { color: var(--messing); font-family: var(--schrift-code); font-size: .68rem; letter-spacing: .06em; }
+  @media (max-width: 560px) { .funktionen { columns: 1; } }
+
+  /* ---- Regeln ---- */
+  .regeln { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .7rem; }
+  .regel {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-top: 3px solid var(--messing);
+    border-radius: 3px;
+    padding: 1rem;
+    min-width: 0;
+  }
+  .regel b { font-family: var(--schrift-kopf); display: block; margin-bottom: .3rem; }
+  .regel p { margin: 0; font-size: .88rem; color: var(--tinte-leise); }
+
+  /* ---- Codes ---- */
+  .codes { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }
+  .codes li {
+    font-family: var(--schrift-code);
+    font-size: .8rem;
+    border: 1px solid var(--linie);
+    background: var(--karte);
+    padding: .22rem .5rem;
+    border-radius: 2px;
+  }
+  .codes li b { color: var(--messing); }
+
+  /* ---- Tabelle ---- */
+  .rolle { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .rolle th, .rolle td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--linie); vertical-align: top; }
+  .rolle th { font-family: var(--schrift-code); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-leise); font-weight: 600; }
+  .scrollbar { overflow-x: auto; }
+
+  /* ---- Recht ---- */
+  .recht { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
+  .recht li {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, auto) 1fr;
+    gap: .2rem .9rem;
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-radius: 3px;
+    padding: .7rem .9rem;
+    font-size: .89rem;
+  }
+  .recht b { font-family: var(--schrift-code); font-size: .83rem; color: var(--messing); }
+  .recht span { color: var(--tinte-leise); min-width: 0; }
+  @media (max-width: 560px) { .recht li { grid-template-columns: 1fr; } }
+
+  /* ---- Offen ---- */
+  .offen { padding: 0; margin: 0; list-style: none; display: grid; gap: .5rem; }
+  .offen li {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-left: 4px solid var(--orange);
+    border-radius: 3px;
+    padding: .75rem .95rem;
+    font-size: .9rem;
+  }
+  .offen li.dringend { border-left-color: var(--rot); }
+  .offen b { font-family: var(--schrift-kopf); }
+  .offen span { display: block; color: var(--tinte-leise); font-size: .86rem; }
+
+  footer { padding-block: 2rem 3rem; color: var(--tinte-leise); font-size: .82rem; }
+  footer p { margin: .2rem 0; }
+  .fuss-stand { font-family: var(--schrift-code); font-size: .75rem; }
+</style>
+</head><body>
+
+<header class="kopf">
+  <div class="bahn">
+    <p class="marke">iMOPS Gastro Grid · Arbeitsname Gastromops</p>
+    <h1>Was der Mops in der Küche kann</h1>
+    <p class="unterzeile">
+      Eine Küchen-App, die Allergene und Zusatzstoffe nicht verwaltet, sondern
+      <strong>ausrechnet</strong> — aus den Zutaten, die jemand eingetragen hat. Alles auf
+      dem Gerät. Jeder Fund bleibt ein Vorschlag, bis ein Mensch ihn bestätigt.
+    </p>
+    <ul class="zahlen">
+      <li><b>188</b><span>Swift-Dateien</span></li>
+      <li><b>33.018</b><span>Zeilen Code</span></li>
+      <li><b>483</b><span>Tests, 0 Fehler</span></li>
+      <li><b>8</b><span>Reiter</span></li>
+      <li><b>15</b><span>Funktionen im Audit-Hub</span></li>
+      <li><b>16.02.2026</b><span>im App Store</span></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 01</span><h2>Die Allergen-Kette</h2></div>
+      <p class="vorspann">
+        Das Herzstück, und der einzige Weg, auf dem im Haus eine Allergenangabe entsteht.
+        Sieben Glieder, alle gebaut — vom Foto der Dose bis zu dem Blatt, das der
+        Küchenchef aufhängt.
+      </p>
+      <div class="kette">
+        <div class="glied">
+          <span class="glied-nr">1</span>
+          <div>
+            <h3>Zutatenstamm</h3>
+            <p>134 Zutaten und 20 Grundsaucen aus dem eigenen Kochbuch. Jede Zutat trägt ihren
+              Stand: deklariert, ausdrücklich keine — oder unbekannt.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">2</span>
+          <div>
+            <h3>Etikett lesen</h3>
+            <p>Foto vom Lieferanten-Etikett, Texterkennung auf dem Gerät, ohne Netz.
+              243 Begriffe, 29 code-spezifische Ausnahmen. Jeder Fund nennt seinen Weg:
+              hervorgehoben oder nur im Text.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">3</span>
+          <div>
+            <h3>Beleg</h3>
+            <p>Bestätigen schreibt zuerst den Beleg, dann den Stammsatz: Foto, Rohtext, Datum,
+              Name, vorher und nachher. <code>^ETIKETT.{zutat}.{beleg}</code></p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">4</span>
+          <div>
+            <h3>Rezept-Editor</h3>
+            <p>Zutaten mit Menge und Einheit eintragen, unklare Namen zuordnen. Pro Zeile steht,
+              woran der Mops die Zutat erkannt hat.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">5</span>
+          <div>
+            <h3>Aufroller und Matrix</h3>
+            <p>Rechnet aus den Zutaten Allergene und Zusatzstoffe. Die Matrix stellt daneben,
+              was von Hand getippt wurde — stimmt beides nicht überein, steht da ein rotes
+              Dreieck statt eines stillen Hakens.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">6</span>
+          <div>
+            <h3>Das Einzelblatt je Gericht</h3>
+            <p>Die Aufzeichnung für Gast und Behörde: Allergene im vollen Wortlaut des
+              Anhangs II und hervorgehoben, bei Getreide und Schalenfrüchten mit der
+              konkreten Art, Zusatzstoffe im Klartext, Zutatenverzeichnis, Unterschrift.
+              Fehlt etwas, entsteht <em>kein</em> Blatt — auch keins zur Ansicht.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+        <div class="glied">
+          <span class="glied-nr">7</span>
+          <div>
+            <h3>Die Menü-Matrix fürs Buffet</h3>
+            <p>Gerichte × 14 Allergene auf einen Blick, aus denselben freigegebenen
+              Ergebnissen. Ein Gericht ohne Freigabe bekommt keine Zeile aus Strichen,
+              sondern steht als „in Prüfung" da — ein Strich ist eine Aussage.</p>
+          </div>
+          <span class="marker m-gebaut">gebaut</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 02</span><h2>Die drei Regeln</h2></div>
+      <p class="vorspann">
+        Sie stehen nicht in einem Leitbild, sondern im Code, und jede ist durch Tests
+        festgenagelt. Eine Oberfläche, die eine davon bricht, ist ein Fehler.
+      </p>
+      <div class="regeln">
+        <div class="regel">
+          <b>Leer ist nicht „keine"</b>
+          <p>Ein leeres Feld heißt: niemand hat etwas gesagt. „Keine" heißt: jemand hat
+            nachgesehen. Zwei verschiedene Dinge, nie zusammenwerfen.</p>
+        </div>
+        <div class="regel">
+          <b>Ein Vorschlag ist kein Treffer</b>
+          <p>Was Scanner oder Aufroller findet, ist ein Vorschlag. Ohne Haken eines Menschen
+            wird nichts geschrieben — und wer geklickt hat, steht im Beleg.</p>
+        </div>
+        <div class="regel">
+          <b>Eine Lücke sperrt den Aushang</b>
+          <p>Fehlt zu einer Zutat der Stammsatz, gibt es kein Ergebnis, sondern die Lücke.
+            Unvollständig ist rot, nicht „fast fertig".</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 03</span><h2>Die acht Reiter</h2></div>
+      <p class="vorspann">Was in der App unten in der Leiste steht, und was dahinterliegt.</p>
+      <div class="reiter">
+        <article>
+          <h3>Dashboard <em>rollenabhängig</em></h3>
+          <p>Zeigt je nach Rolle einen anderen Einstieg — Disposition sieht die Lage,
+            Mitarbeiter sehen ihre Aufgaben.</p>
+        </article>
+        <article>
+          <h3>Zu erledigen <em>Aufgaben</em></h3>
+          <p>Die offenen Aufgaben des Tages mit Verantwortlichkeit und Übergabe.</p>
+        </article>
+        <article>
+          <h3>Mitarbeiter <em>Planung</em></h3>
+          <p>Brigade und Schichtplanung — wer ist da, wer übernimmt was.</p>
+        </article>
+        <article>
+          <h3>RCA <em>Ursachenanalyse</em></h3>
+          <p>Wenn etwas schiefging: Fall aufnehmen, Foto dazu, Ursache suchen statt Schuld.</p>
+        </article>
+        <article>
+          <h3>Scan <em>ChefIQ</em></h3>
+          <p>Produkt vor die Kamera, Texterkennung, Ergebnis mit Nährwert- und
+            Allergenhinweisen.</p>
+        </article>
+        <article>
+          <h3>Wissen <em>Produkte · Lexikon</em></h3>
+          <p>Der Produktstamm und das Küchenlexikon zum Nachschlagen.</p>
+        </article>
+        <article>
+          <h3>Audit <em>15 Funktionen</em></h3>
+          <p>Die ganze Dokumentationspflicht an einem Ort — siehe nächste Station.</p>
+        </article>
+        <article>
+          <h3>Einstellungen <em>Betrieb · Rollen</em></h3>
+          <p>Betrieb, Benutzer, Rollen, Abmelden.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 04</span><h2>Der Audit-Hub</h2></div>
+      <p class="vorspann">
+        Fünfzehn Türen. Drei davon sind an diesem Wochenende entstanden und bilden zusammen
+        die Allergen-Kette.
+      </p>
+      <ul class="funktionen">
+        <li><span>Rezepte &amp; Allergene</span> <span class="neu">neu</span></li>
+        <li><span>Etikett lesen</span> <span class="neu">neu</span></li>
+        <li><span>Allergen-Matrix</span> <span class="neu">überarbeitet</span></li>
+        <li><span>Reinigung</span></li>
+        <li><span>Schädlingskontrolle</span></li>
+        <li><span>Lieferanten</span></li>
+        <li><span>Interne Audits</span></li>
+        <li><span>Audit-Abfrage</span></li>
+        <li><span>Audit-Log</span></li>
+        <li><span>Integritätsprüfung</span></li>
+        <li><span>Rückruf-Übung</span></li>
+        <li><span>Food Defence</span></li>
+        <li><span>Food Fraud</span></li>
+        <li><span>KPIs</span></li>
+        <li><span>Export</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 05</span><h2>Die vierzehn Codes</h2></div>
+      <p class="vorspann">
+        Anhang II LMIV, wie sie in der App heißen. Daneben die vierzehn Zusatzstoff-Kennzahlen
+        der Speisekarte — <strong>Hauskonvention, kein Gesetz</strong>. Das Gesetz verlangt
+        Klartext: „mit Phosphat", nicht „8".
+      </p>
+      <ul class="codes">
+        <li><b>A</b> Gluten</li><li><b>B</b> Krebstiere</li><li><b>C</b> Ei</li>
+        <li><b>D</b> Fisch</li><li><b>E</b> Erdnüsse</li><li><b>F</b> Soja</li>
+        <li><b>G</b> Milch/Laktose</li><li><b>H</b> Schalenfrüchte</li><li><b>I</b> Sellerie</li>
+        <li><b>J</b> Senf</li><li><b>K</b> Sesam</li><li><b>L</b> Sulfite</li>
+        <li><b>M</b> Lupine</li><li><b>N</b> Weichtiere</li>
+      </ul>
+      <div class="scrollbar">
+        <table class="rolle">
+          <thead>
+            <tr><th>Rolle</th><th>Was sie sieht</th><th>Was sie darf</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mitarbeiter</td><td>die eigenen Aufgaben</td><td>erledigen, melden, fotografieren</td></tr>
+            <tr><td>Schichtleiter</td><td>Aufgaben der Schicht</td><td>zuteilen, übernehmen</td></tr>
+            <tr><td>Disposition / Admin</td><td>Lage über alles</td><td>planen, freigeben, Betriebsprüfung</td></tr>
+            <tr><td>Leitung</td><td>Kennzahlen und Audits</td><td>Betriebsprüfung, Export</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 06</span><h2>Worauf es gebaut ist</h2></div>
+      <p class="vorspann">
+        Kein Rahmenwerk von der Stange: ein eigener Kern, wie ihn Krankenhäuser seit Jahrzehnten
+        benutzen — jeder Schreibvorgang steht in einem Journal, jede Änderung im Audit.
+      </p>
+      <div class="reiter">
+        <article>
+          <h3>TheBrain <em>Kern</em></h3>
+          <p>Schlüssel-Baum nach MUMPS-Art mit Journal und Audit. Nach einem Absturz wird der
+            Zustand aus dem Journal wiederhergestellt.</p>
+        </article>
+        <article>
+          <h3>Aufroller <em>rein</em></h3>
+          <p>Die Rechnung kennt weder Oberfläche noch Speicher. Deshalb ist sie testbar — und
+            deshalb kann sie nach Rust wandern.</p>
+        </article>
+        <article>
+          <h3>Vision <em>auf dem Gerät</em></h3>
+          <p>Texterkennung ohne Netz und ohne Sprachkorrektur, damit „MAGERMILCHPULVER" nicht
+            glattgebügelt wird.</p>
+        </article>
+        <article>
+          <h3>Mehrgerät <em>Abgleich</em></h3>
+          <p>Mehrere Geräte im Haus gleichen sich ab, sobald Netz da ist.</p>
+        </article>
+        <article>
+          <h3>Rust-Kern <em>Tür steht</em></h3>
+          <p>Ein zweiter Kern in Rust mit WASM-Tür — der Weg nach Windows und ins Web. Die
+            Allergen-Rechnung muss noch hindurch.</p>
+        </article>
+        <article>
+          <h3>Keine Cloud <em>im Allergenpfad</em></h3>
+          <p>Zwischen Foto und Stammsatz verlässt nichts das Gerät. Kein fremdes Modell
+            entscheidet über eine Deklaration.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 07</span><h2>Woran es sich hält</h2></div>
+      <p class="vorspann">Am Gesetzestext gelesen, nicht an Ratgebern.</p>
+      <ul class="recht">
+        <li><b>§ 4 Abs. 2–4 LMIDV</b><span>Allergene bei loser Ware. Mündliche Auskunft nur mit
+          schriftlicher oder elektronischer Aufzeichnung über die verwendeten Zutaten und
+          Verarbeitungshilfsstoffe. Das ist der Platz, den die App einnimmt.</span></li>
+        <li><b>§ 5 LMZDV</b><span>Zusatzstoffe im Klartext, im selben Medium wie die Allergene.
+          Die Kennzahlen 1–14 sind Hauskonvention.</span></li>
+        <li><b>Art. 21 Abs. 1 b LMIV</b><span>Das Allergen muss im Zutatenverzeichnis
+          hervorgehoben sein — darauf prüft der Etikettenleser und sagt es, wenn es fehlt.</span></li>
+        <li><b>Art. 8 Abs. 2 LMIV</b><span>Der Lieferant muss die Angaben liefern. Grundlage für
+          die Datenblatt-Anforderung an die Lieferanten.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 08</span><h2>Was ehrlicherweise fehlt</h2></div>
+      <p class="vorspann">
+        Diese Liste gehört auf dieselbe Seite wie der Rest. Eine Funktionsübersicht, die nur
+        das Fertige zeigt, ist eine Werbebroschüre.
+      </p>
+      <ul class="offen">
+        <li class="dringend">
+          <b>Verarbeitungshilfsstoffe</b>
+          <span>§ 4 Abs. 4 Nr. 2 LMIDV nennt sie ausdrücklich neben den Zutaten. Trennmittel
+            aus Weizen, Lecithin aus Soja, Klärhilfe aus Fisch — stammt ein Hilfsstoff aus
+            einem der 14, muss er deklariert werden. Dafür fehlt im Zutatenstamm noch das
+            Feld.</span>
+        </li>
+        <li>
+          <b>136 Positionen ohne Angabe</b>
+          <span>Vor allem Salate, Dips und Dressings. Dafür braucht es einen Menschen mit den
+            Datenblättern, keine Software.</span>
+        </li>
+        <li>
+          <b>Ein fremdes Modell im Haus</b>
+          <span>Im Scan-Pfad steckt noch ein Cloud-Dienst aus der Anfangszeit. Der Allergenpfad
+            läuft ohne ihn — er soll ganz raus.</span>
+        </li>
+        <li>
+          <b>Der Finger-Durchlauf</b>
+          <span>Die Kette vom Foto bis zum Stammsatz ist über Code gemessen, aber noch nicht
+            mit einer echten Dose in einer echten Küche durchgespielt.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="bahn">
+    <p class="fuss-stand">Stand 29.11.2026 · gemessen am Quelltext, nicht geschätzt</p>
+    <p>Alle Zahlen stammen aus dem Repository: Dateien und Zeilen gezählt, Tests gelaufen,
+      Funktionen aus der Navigation gelesen.</p>
+  </div>
+</footer>
+
+</body></html>
