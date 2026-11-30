@@ -621,6 +621,83 @@
     </div>
   </section>
 
+  <section>
+    <div class="bahn">
+      <div class="stationskopf"><span class="nummer">Station 09</span><h2>Wohin es noch gehen könnte: Smart Buffet</h2></div>
+      <p class="vorspann">
+        Kein Zustand, sondern eine <strong>Idee</strong> — aus einem Gespräch entstanden, noch
+        keine Zeile Code. Sie steht trotzdem hier, weil sie denselben Kern trägt wie der Rest:
+        überall dieselbe freigegebene Revision, oder nichts.
+      </p>
+
+      <div class="kette">
+        <div class="glied teil">
+          <span class="glied-nr">1</span>
+          <div>
+            <h3>Ein Buffet, das sich selbst beschriftet</h3>
+            <p>E-Paper-Schilder an den Platten, ein Monitor für die Gäste — alle aus
+              <em>derselben</em> freigegebenen Revision. Der Küchenchef ändert die Veranstaltung
+              am iPad, jedes Schild zieht nach. E-Paper sieht aus wie bedrucktes Papier, braucht
+              zum Anzeigen keinen Strom und kein Kabel auf dem Buffet.</p>
+          </div>
+          <span class="marker m-teil">Idee</span>
+        </div>
+        <div class="glied teil">
+          <span class="glied-nr">2</span>
+          <div>
+            <h3>Warum E-Paper hier kein harmloses Preisschild ist</h3>
+            <p>E-Paper behält sein letztes Bild auch ohne Strom. Beim Preisschild ein Vorteil, bei
+              einer Allergenangabe eine Falle: ein ausgefallenes Schild zeigt weiter die <em>alte</em>
+              Deklaration. Also braucht jedes Schild einen eigenen Zustand, nicht nur ein Bild —
+              welche Revision erwartet, welche empfangen, wann zuletzt gehört, wie voll die Batterie.</p>
+          </div>
+          <span class="marker m-teil">Prinzip</span>
+        </div>
+        <div class="glied teil">
+          <span class="glied-nr">3</span>
+          <div>
+            <h3>Kein freigegebenes Buffet mit einem stummen Schild</h3>
+            <p>Der Riegel, derselbe wie überall: solange nicht jedes Schild die aktuelle Revision
+              bestätigt hat, ist das Buffet nicht freigegeben. Ein stummes Schild wird
+              <em>entfernt</em>, nicht überklebt. Und ehrlich: Empfang bestätigt heißt noch nicht,
+              dass die Anzeige stimmt — das bleibt offen.
+              <code>^BUFFET.0042.TAG.01.EXPECTED_REV · RECEIVED_REV · LAST_SEEN</code></p>
+          </div>
+          <span class="marker m-teil">Prinzip</span>
+        </div>
+      </div>
+
+      <p class="vorspann" style="margin-top:1.6rem">Drei Ausgabewege aus einem Datenstand — dieselbe Freigabe, drei Stufen:</p>
+      <div class="scrollbar">
+        <table class="rolle">
+          <thead>
+            <tr><th>&nbsp;</th><th>Print</th><th>Digital</th><th>Smart Buffet</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Allergenaushang &amp; PDF-Schilder</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Digitaler Gäste-Monitor</td><td>—</td><td>✓</td><td>✓</td></tr>
+            <tr><td>E-Paper-Schilder &amp; Geräte-Zustand</td><td>—</td><td>—</td><td>✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="offen" style="margin-top:1.6rem">
+        <li>
+          <b>Noch nichts davon gebaut</b>
+          <span>Architektur und Pfade sind Vorschläge, keine Erweiterung des Kernels. Ein
+            Versuchsaufbau käme mit drei E-Paper-Schildern, einem Raspberry Pi und einem alten
+            Monitor aus.</span>
+        </li>
+        <li>
+          <b>Funk statt WLAN für die Schilder</b>
+          <span>Regal-Preisschilder nutzen sparsamere Funkprotokolle. OpenEPaperLink (ESP32-Gateway)
+            gibt es dafür — aber ausdrücklich nicht für kommerzielle Nutzung lizenziert; ein
+            Verkaufsprodukt bräuchte eine eigene oder lizenzierte Lösung.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
 </main>
 
 <footer>
@@ -628,6 +705,8 @@
     <p class="fuss-stand">Stand 29.11.2026 · gemessen am Quelltext, nicht geschätzt</p>
     <p>Alle Zahlen stammen aus dem Repository: Dateien und Zeilen gezählt, Tests gelaufen,
       Funktionen aus der Navigation gelesen.</p>
+    <p>Station 09 ist ein Ausblick vom 30.11.2026 — eine Idee aus einem Gespräch, kein
+      gemessener Zustand und noch keine Zeile Code.</p>
   </div>
 </footer>
 
