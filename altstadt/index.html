@@ -19691,7 +19691,7 @@ function nachtwaechterWacht(l) {                 // wer nachts auf der Gasse her
   }
 }
 // ---- Kinder spielen (Andreas: „Seilspringen und Fangen, nicht bei den Eltern – die kommen nur ab und zu schauen, und tollen durch die Gassen“) ----
-var SPIELPLAETZE = [];
+var SPIELPLAETZE = [], SEIL_HINWEIS = false;
 function spielplaetzeFinden() {
   if (!RING) return; var kand = [];
   function offen(x, y) { NAVMODUS = true; var ok = innerhalbMauer(x, y) && frei(x, y) && !hausInnen(x, y); for (var a = 0; ok && a < 6.28; a += 0.785) ok = frei(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5) && frei(x + Math.cos(a) * 2, y + Math.sin(a) * 2); NAVMODUS = false; return ok; }
@@ -19728,10 +19728,12 @@ function kinderSpielen(dt) {
         schritt_(o, vx, vy, df < 5 ? 2.6 : 1.0); });
     } else {
       var ax = Math.cos(sp.achse), ay = Math.sin(sp.achse), qx = -ay, qy = ax, A = [sp.x - ax * 1.7, sp.y - ay * 1.7], B = [sp.x + ax * 1.7, sp.y + ay * 1.7];
-      var springer = k[2 + Math.floor(P.t / 7) % (k.length - 2)];
+      var naheMitte = Math.hypot(P.x - sp.x, P.y - sp.y);
+      var spielerDrin = SPIELER && EPOCHE === 1400 && !AUFTRAG.rede && naheMitte < 0.85;   // 06.12.: der Spieler stellt sich mitten ins Seil und springt mit
+      var springer = spielerDrin ? null : k[2 + Math.floor(P.t / 7) % (k.length - 2)];
       function hin(l, p, blick) { var dx = p[0] - l.x, dy = p[1] - l.y, d0 = Math.hypot(dx, dy); if (d0 > 0.15) schritt_(l, dx, dy, Math.min(2.2, d0 * 3)); else { l.spielAnim = blick; l.spielTempo = 0; } return d0 <= 0.15; }
       var daA = hin(k[0], A, 'winken'), daB = hin(k[1], B, 'winken'); if (daA) k[0].richtung = Math.PI - Math.atan2(ax, ay); if (daB) k[1].richtung = Math.PI - Math.atan2(-ax, -ay);
-      var phi = P.t * 6, bereit = daA && daB && hin(springer, [sp.x, sp.y], 'stehen');
+      var phi = P.t * 6, bereit = !spielerDrin && daA && daB && hin(springer, [sp.x, sp.y], 'stehen');
       if (bereit) { springer.richtung = Math.PI - Math.atan2(qx, qy); var ph = phi % 6.283; if (sp.letztePh !== undefined && sp.letztePh < 3.6 && ph >= 3.6) springer.puppe.springen(); sp.letztePh = ph; }
       var wi = 0; k.forEach(function (o, i) { if (i < 2 || o === springer) return; hin(o, [sp.x + qx * 2.6 + ax * (wi * 0.9 - 0.9), sp.y + qy * 2.6 + ay * (wi * 0.9 - 0.9)], 'stehen'); o.richtung = Math.PI - Math.atan2(-qx, -qy); wi++; });
       if (daA && daB && Math.hypot(P.x - sp.x, P.y - sp.y) < 45) {     // das Seil: Bogen zwischen den Händen, dreht sich
@@ -19739,6 +19741,22 @@ function kinderSpielen(dt) {
         sp.seil.visible = true; var hz = bodenHoehe(sp.x, sp.y) + 0.95;
         sp.seil.children.forEach(function (m, n) { var t = n / 16, bx = A[0] + (B[0] - A[0]) * t, by = A[1] + (B[1] - A[1]) * t, bog = Math.sin(Math.PI * t) * 0.95, z = hz + Math.cos(phi) * bog, sx = Math.sin(phi) * bog;
           var v = V(bx + qx * sx, by + qy * sx, Math.max(bodenHoehe(bx, by) + 0.03, z)); m.position.set(v[0], v[1], v[2]); });
+      }
+      if (daA && daB) {                                 // 06.12. (Andreas, für die Nichte): der Spieler darf mitspringen
+        if (!SEIL_HINWEIS && !spielerDrin && !AUFTRAG.rede && naheMitte < 4 && SPIELER && EPOCHE === 1400) { SEIL_HINWEIS = true; melden(kindZeile('DIE KINDER SPRINGEN SEIL · STELL DICH MITTENREIN UND HÜPF MIT!', 'STELL DICH INS SEIL UND SPRING MIT'), 4); }
+        var phZ = phi % 6.283, unten = sp.letztePhS !== undefined && sp.letztePhS < 3.14159 && phZ >= 3.14159;   // das Seil ist gerade ganz unten
+        sp.letztePhS = phZ;
+        if (spielerDrin) {
+          if (!sp.mitSpringt) { sp.mitSpringt = true; sp.springZaehler = 0; sp.schonzeit = P.t + 1.3; melden(kindZeile('SPRING, WENN DAS SEIL UNTEN IST! · LEERTASTE', 'MITSPRINGEN · LEERTASTE, WENN DAS SEIL UNTEN IST'), 3); }
+          if (unten && P.t > (sp.schonzeit || 0)) {
+            if ((P.hub || 0) > 0.2) { sp.springZaehler++; melden(sp.springZaehler + (sp.springZaehler === 1 ? ' · GESPRUNGEN!' : ' MAL!'), 1.1);
+              if (sp.springZaehler % 10 === 0) GRUSS = { wer: 'DIE KINDER', text: ['Wow!', 'So viele!', 'Du kannst das ja!', 'Noch mehr!'][((sp.springZaehler / 10) | 0) % 4], bis: P.t + 2.5 }; }
+            else { if (sp.springZaehler > (sp.beste || 0)) sp.beste = sp.springZaehler;
+              if (sp.springZaehler >= 3) GRUSS = { wer: 'DIE KINDER', text: ['Fast!', 'Noch mal!', 'Weiter!'][(P.t | 0) % 3], bis: P.t + 2.3 };
+              melden(sp.springZaehler >= 3 ? 'HÄNGENGEBLIEBEN NACH ' + sp.springZaehler + ' · NOCH MAL!' : kindZeile('WARTE, BIS DAS SEIL WIEDER OBEN IST – DANN SPRING', 'ZU FRÜH ODER ZU SPÄT · WARTE, BIS DAS SEIL OBEN IST'), 2);
+              sp.springZaehler = 0; sp.schonzeit = P.t + 1.2; }
+          }
+        } else if (sp.mitSpringt) { if ((sp.beste || 0) >= 3) melden('DU WARST GUT! · BESTE: ' + sp.beste + ' SPRÜNGE', 2.5); sp.mitSpringt = false; }
       }
     }
   });
@@ -21020,7 +21038,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'fab5016b', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'fab7bf9a', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
