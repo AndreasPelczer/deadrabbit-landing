@@ -19702,7 +19702,7 @@ function spielplaetzeFinden() {
   var kids = TAGESLEUTE.filter(function (l) { return l.rolle === 'kind'; });
   kand.sort(function (a, b) { function nk(p) { var m = 1e9; kids.forEach(function (k) { m = Math.min(m, Math.hypot(k.heimPunkt[0] - p[0], k.heimPunkt[1] - p[1])); }); return m; } return nk(a) - nk(b); });
   kand.forEach(function (p) { if (SPIELPLAETZE.length >= 12) return; if (SPIELPLAETZE.some(function (q) { return Math.hypot(q.x - p[0], q.y - p[1]) < 20; })) return;
-    var i = SPIELPLAETZE.length; SPIELPLAETZE.push({ x: p[0], y: p[1], spiel: i % 2 ? 'seil' : 'fangen', achse: hash(i * 4.4) * 3.14, faenger: null, pause: 0, seil: null }); });
+    var i = SPIELPLAETZE.length; SPIELPLAETZE.push({ x: p[0], y: p[1], spiel: ['fangen', 'seil', 'verstecken'][i % 3], achse: hash(i * 4.4) * 3.14, faenger: null, pause: 0, seil: null }); });
 }
 var GARTENZELLEN = null;
 function imGarten(x, y) { if (!GARTENZELLEN) { GARTENZELLEN = {}; ((GAERTEN && GAERTEN.gaerten) || []).forEach(function (g) { g.zellen.forEach(function (z) { GARTENZELLEN[Math.floor(z[0] - 0.1) + ',' + Math.floor(z[1] - 0.1)] = 1; }); }); } return !!GARTENZELLEN[Math.floor(x - 0.1) + ',' + Math.floor(y - 0.1)]; }   // 11.10.: spielende Kinder trampeln nicht durchs Gemüse (1-m-Zellen aus gaerten.py)
@@ -19715,7 +19715,7 @@ function kinderSpielen(dt) {
     l.spielAnim = tempo > 1.8 ? 'rennen' : 'gehen'; l.spielTempo = tempo; }
   SPIELPLAETZE.forEach(function (sp) {
     var k = spielend.filter(function (l) { return l.platz === sp; }); if (sp.seil) sp.seil.visible = false; if (sp.murmeln) sp.murmeln.visible = P.t < (sp.murmelnBis || 0); if (!k.length) return;
-    var art = sp.spiel === 'seil' && k.length >= 3 ? 'seil' : 'fangen';
+    var art = sp.spiel === 'seil' && k.length >= 3 ? 'seil' : sp.spiel === 'verstecken' && k.length >= 2 ? 'verstecken' : 'fangen';
     if (art === 'fangen') {
       if (k.length < 2) { var l0 = k[0], dc = Math.hypot(sp.x - l0.x, sp.y - l0.y); schritt_(l0, Math.cos(P.t * 0.7 + l0.nr) + (dc > 5 ? (sp.x - l0.x) / dc : 0), Math.sin(P.t * 0.9 + l0.nr) + (dc > 5 ? (sp.y - l0.y) / dc : 0), 1.2); if (l0.spielTempo > 0 && lehrePoseDa('reifen_treiben') && window.Feste) { l0.spielAnim = 'reifen_treiben'; l0.spielzeug = 'reifen'; } return; }   // 11.10. Codex Auftrag 18: allein treibt es den Reifen
       if (k.length === 2 && lehrePoseDa('murmeln') && window.Feste) { var ma = sp.achse || 0; k.forEach(function (o, i) { var sx = sp.x + Math.cos(ma) * (i ? 0.55 : -0.55), sy = sp.y + Math.sin(ma) * (i ? 0.55 : -0.55), dd = Math.hypot(sx - o.x, sy - o.y); if (dd > 0.15) schritt_(o, sx - o.x, sy - o.y, Math.min(2, dd * 3)); else { o.spielAnim = 'murmeln'; o.spielTempo = 0; o.richtung = Math.PI - Math.atan2(sp.x - o.x, sp.y - o.y); o.spielzeug = null; } }); sp.murmelnBis = P.t + 1; if (!sp.murmeln && Math.hypot(P.x - sp.x, P.y - sp.y) < 45) { try { sp.murmeln = Feste.murmeln({ anzahl: 9, saat: Math.floor(sp.x) & 255 }); var mv = V(sp.x - 0.1, sp.y - 0.05, bodenHoehe(sp.x, sp.y)); sp.murmeln.position.set(mv[0], mv[1], mv[2]); szene.add(sp.murmeln); } catch (e) { sp.murmeln = false; } } return; }   // zu zweit: Murmeln
@@ -19737,6 +19737,34 @@ function kinderSpielen(dt) {
       k.forEach(function (o) { if (o === f) return; var dx = o.x - fx, dy = o.y - fy, df = Math.hypot(dx, dy) || 1, cx = sp.x - o.x, cy = sp.y - o.y, dc = Math.hypot(cx, cy) || 1;
         var vx = (df < 5 ? dx / df * (5 - df) : Math.cos(P.t * 0.6 + o.nr * 2) * 0.6) + (dc > 6 ? cx / dc * (dc - 6) : 0), vy = (df < 5 ? dy / df * (5 - df) : Math.sin(P.t * 0.5 + o.nr * 2) * 0.6) + (dc > 6 ? cy / dc * (dc - 6) : 0);
         schritt_(o, vx, vy, df < 5 ? 2.6 : 1.0); });
+    } else if (art === 'verstecken') {       // 07.12. (Andreas, für die Nichte): Verstecken – ein Kind sucht, die anderen verstecken sich, der Spieler macht mit
+      var naheMitte = Math.hypot(P.x - sp.x, P.y - sp.y), mitSpieler = SPIELER && EPOCHE === 1400 && !AUFTRAG.rede;
+      if (!sp.vsSucher || k.indexOf(sp.vsSucher) < 0) { sp.vsSucher = k[Math.floor(P.t / 13) % k.length]; sp.vsPhase = null; }
+      if (!sp.vsPhase) { sp.vsPhase = 'zaehlen'; sp.vsBis = P.t + 6; sp.vsHinweis = false; sp.spielerVersteckt = false; sp.spielerGefunden = false;
+        k.forEach(function (o, i) { o.vsGefunden = false; o.vsZiel = o === sp.vsSucher ? null : [sp.x + Math.cos(i * 2.3 + sp.achse) * (5 + (i % 3) * 1.6), sp.y + Math.sin(i * 2.3 + sp.achse) * (5 + (i % 3) * 1.6)]; }); }
+      var su = sp.vsSucher;
+      function kindSieht() { if (P.versteckt) return false; var dx = P.x - su.x, dy = P.y - su.y, d = Math.hypot(dx, dy) || 1; if (d > (P.duckt ? 2.5 : 8)) return false; if (d < 1.4) return true; var r = su.richtung || 0, vx = Math.sin(Math.PI - r), vy = Math.cos(Math.PI - r); return (dx * vx + dy * vy) / d > 0.4; }   // sieht der Sucher den Spieler? – geduckt kommt er viel näher, hinter seinem Rücken ist man sicher
+      if (sp.vsPhase === 'zaehlen') {          // der Sucher steht am Platz, Gesicht zur Seite, und zählt; die anderen laufen weg und ducken sich
+        su.spielAnim = 'stehen'; su.spielTempo = 0; su.richtung = Math.PI - Math.atan2(-Math.cos(sp.achse), -Math.sin(sp.achse));
+        k.forEach(function (o) { if (o === su || !o.vsZiel) return; var dx = o.vsZiel[0] - o.x, dy = o.vsZiel[1] - o.y, d0 = Math.hypot(dx, dy); if (d0 > 0.3) schritt_(o, dx, dy, 2.6); else { o.spielAnim = 'stehen'; o.spielTempo = 0; } });
+        if (mitSpieler && !sp.vsHinweis && naheMitte < 11) { sp.vsHinweis = true; melden(kindZeile('VERSTECKEN! DER SUCHER ZÄHLT · LAUF WEG UND GEH IN DIE HOCKE', 'VERSTECKEN · LAUF WEG UND DUCK DICH, BEVOR DER SUCHER FERTIG ZÄHLT'), 4); }
+        if (mitSpieler && naheMitte < 14) sp.spielerVersteckt = true;
+        if (P.t > sp.vsBis) { sp.vsPhase = 'suchen'; sp.vsBis = P.t + 22; if (sp.spielerVersteckt) melden(kindZeile('ER SUCHT! BLEIB VERSTECKT – ODER LAUF ZUM PLATZ UND SCHLAG DICH FREI', 'DER SUCHER KOMMT · BLEIB UNGESEHEN ODER SCHLAG DICH AM PLATZ FREI'), 4); }
+      } else if (sp.vsPhase === 'suchen') {    // der Sucher streift zum nächsten Versteck; gefundene Kinder trödeln zum Platz zurück
+        var ziel = null, bd = 1e9; k.forEach(function (o) { if (o === su || o.vsGefunden || !o.vsZiel) return; var d = Math.hypot(o.x - su.x, o.y - su.y); if (d < bd) { bd = d; ziel = o; } });
+        if (ziel) { var zx = ziel.x - su.x, zy = ziel.y - su.y, zd = Math.hypot(zx, zy); if (zd > 0.9) schritt_(su, zx, zy, 2.4); else { ziel.vsGefunden = true; ziel.spielAnim = 'winken'; } }
+        else { var mx = sp.x - su.x, my = sp.y - su.y, md = Math.hypot(mx, my); if (md > 0.6) schritt_(su, mx, my, 2.0); else { su.spielAnim = 'stehen'; su.spielTempo = 0; su.richtung = (su.richtung || 0) + dt * 1.5; } }
+        k.forEach(function (o) { if (o === su || !o.vsGefunden) return; var dx = sp.x - o.x, dy = sp.y - o.y, d0 = Math.hypot(dx, dy); if (d0 > 1.3) schritt_(o, dx, dy, 1.6); else { o.spielAnim = 'stehen'; o.spielTempo = 0; } });
+        if (mitSpieler && sp.spielerVersteckt && naheMitte > 30) sp.spielerVersteckt = false;      // zu weit weg: nicht mehr dabei
+        if (mitSpieler && sp.spielerVersteckt && !sp.spielerGefunden) {
+          if (naheMitte < 1.6 && Math.hypot(su.x - sp.x, su.y - sp.y) > 3) { sp.spielerGefunden = 'frei'; GRUSS = { wer: 'DIE KINDER', text: 'Freigeschlagen!', bis: P.t + 2.5 }; melden('FREIGESCHLAGEN! · DU HAST ES ZUM PLATZ GESCHAFFT', 3); }
+          else if (kindSieht()) { sp.spielerGefunden = true; su.richtung = Math.PI - Math.atan2(P.x - su.x, P.y - su.y); GRUSS = { wer: 'DER SUCHER', text: ['Gefunden!', 'Ich seh dich!', 'Da bist du!'][(P.t | 0) % 3], bis: P.t + 2.5 }; melden(kindZeile('GEFUNDEN! · DER SUCHER HAT DICH ENTDECKT', 'GEFUNDEN · DER SUCHER HAT DICH ENTDECKT'), 3); }
+        }
+        if (P.t > sp.vsBis || sp.spielerGefunden) {
+          if (mitSpieler && sp.spielerVersteckt && !sp.spielerGefunden) melden(kindZeile('ER HAT DICH NICHT GEFUNDEN! · GUT VERSTECKT', 'NICHT GEFUNDEN · GUT VERSTECKT'), 3);
+          sp.vsSucher = k[(k.indexOf(su) + 1) % k.length]; sp.vsPhase = 'pause'; sp.vsBis = P.t + 3;
+        }
+      } else { if (P.t > sp.vsBis) sp.vsPhase = null; k.forEach(function (o) { var dx = sp.x - o.x, dy = sp.y - o.y, d0 = Math.hypot(dx, dy); if (d0 > 2.4) schritt_(o, dx, dy, 1.4); else { o.spielAnim = 'stehen'; o.spielTempo = 0; } }); }   // kurze Pause, dann neue Runde
     } else {
       var ax = Math.cos(sp.achse), ay = Math.sin(sp.achse), qx = -ay, qy = ax, A = [sp.x - ax * 1.7, sp.y - ay * 1.7], B = [sp.x + ax * 1.7, sp.y + ay * 1.7];
       var naheMitte = Math.hypot(P.x - sp.x, P.y - sp.y);
@@ -21049,7 +21077,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'b374170e', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'ccb77f5e', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
