@@ -21067,8 +21067,11 @@ function pauseZeigen(an) { var d = document.getElementById('pausemenue');
     document.getElementById('pNeu').onclick = function () { if (!d.scharf) { d.scharf = true; this.textContent = 'Wirklich? Alles fängt von vorn an – nochmal klicken'; return; }
       try { sessionStorage.setItem('wzf_gestartet', '1'); } catch (e) {} location.search = '?jahr=1400&auftrag=neu' + (/[?&]probe=1/.test(Q) ? '&probe=1' : '') + (/[?&]stand=meister/.test(Q) ? '&stand=meister' : ''); }; }
   d.hidden = !an; d.style.display = an ? 'flex' : 'none'; PAUSE = an; if (an) musikLage('menue'); if (an) { speichern(); try { weltSpeichern(); } catch (e) {} tastenLoslassen(); var sb = document.getElementById('pSchlaf'); sb.hidden = !(AUFTRAG.zehnt > 0 && SPIELERKARREN && EPOCHE === 1400); sb.style.display = sb.hidden ? 'none' : 'block'; var nb = document.getElementById('pNeu'); nb.textContent = 'Neues Leben anfangen'; d.scharf = false; } }   // 12.10.: das feste display:flex überstimmte hidden – der Kasten blieb stehen
+// 25.12.: Questbuch, große Karte und Stadtbuch geben den Mausfang selbst frei (questbuchAuf/karteMaus) – dann darf sich das Pausemenü
+// NICHT von selbst darüberlegen. Vorher stand nur das Inventar im Wächter; TAB oder zweimal M holte ungefragt „Neues Leben anfangen“ ins Bild.
+function pauseFlaecheOffen() { return !!INVENTAR || !!QUESTBUCH || !!STADTBUCH || KARTE === 2 || !!MALBRETT; }
 document.addEventListener('pointerlockchange', function () { if (document.pointerLockElement) { if (PAUSE) pauseZeigen(false); return; }
-  setTimeout(function () { if (!document.pointerLockElement && !STARTSCHIRM && !INVENTAR && !PAUSE && !AUFTRAG.rede && performance.now() > PAUSE_RUHE) pauseZeigen(true); }, 150); });
+  setTimeout(function () { if (!document.pointerLockElement && !STARTSCHIRM && !pauseFlaecheOffen() && !PAUSE && !AUFTRAG.rede && performance.now() > PAUSE_RUHE) pauseZeigen(true); }, 150); });
 document.addEventListener('pointerlockerror', function () { if (!PAUSE) melden('KLICK INS BILD – DANN GEHT ES WEITER', 4); });   // Safari verweigert den Mausfang gleich nach einem Esc
 
 var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel nie mehr anhalten – melden (je Meldung einmal in der Konsole) und weiter
@@ -21077,7 +21080,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'ccb77f5e', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '3f1a9d42', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
