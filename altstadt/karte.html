@@ -196,7 +196,7 @@ label.schalter { display: flex; gap: 6px; align-items: center; font-size: 15px; 
   function kurzname(n) { return (n || '').split(' · ')[0].toLowerCase().split(' ').map(function (w, i) { return i && KLEIN[w.replace(/,$/, '')] ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }   // „LIENHARD, DER BÖTTCHER · DEIN ONKEL“ → „Lienhard, der Böttcher“
 
   // ---------- Seitenleiste ----------
-  function ortText(o) { if (!o) return 'unterwegs'; var t = (WELT.orte || {})[o]; return t ? t : o; }
+  function ortText(o) { if (!o) return 'unterwegs'; var t = (WELT.ortnamen || {})[o]; return t ? t : o; }   // 25.12.: stand auf WELT.orte - das ist die Ortsliste, nicht die Namenstabelle
   var letzteLeiste = 0;
   function seitenleiste() {
     var d = new Date(STAND.zeit); document.getElementById('uhr').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

@@ -4204,15 +4204,94 @@ var Gliederpuppe = (function () {
     brust.userData.glied.scale.z = 0.58;
     var hals = gelenk(brust, 'hals', 0, A.brust, 0, A.hals, A.kopf * 0.2, A.kopf * 0.17, 'haut', 1, A.kopf * 0.24);
     var kopf = gelenk(hals, 'kopf', 0, A.hals, 0, 0, 0, 0, 'kopf', 1, 0);
-    var schaedel = mesh(new THREE.SphereGeometry(A.kopf * 0.5, 16, 12), 'kopf');
-    schaedel.scale.set(0.82, 1.0, 0.92); schaedel.position.y = A.kopf * 0.5; kopf.add(schaedel);
-    // Gesicht nur angedeutet: zwei Augen und eine Nase, damit man sieht, wohin sie schaut
-    [-1, 1].forEach(function (s) { var a = mesh(new THREE.SphereGeometry(A.kopf * 0.055, 6, 4), 'gesicht'); a.position.set(s * A.kopf * 0.15, A.kopf * 0.56, A.kopf * 0.41); kopf.add(a); });
-    var nase = mesh(new THREE.ConeGeometry(A.kopf * 0.05, A.kopf * 0.14, 6), 'haut'); nase.rotation.x = Math.PI / 2; nase.position.set(0, A.kopf * 0.45, A.kopf * 0.47); kopf.add(nase);
+    var detailfigur = opt.spieler === true || opt.joerg === true;
+    if (!detailfigur) {
+      var schaedel = mesh(new THREE.SphereGeometry(A.kopf * 0.5, 16, 12), 'kopf');
+      schaedel.scale.set(0.82, 1.0, 0.92); schaedel.position.y = A.kopf * 0.5; kopf.add(schaedel);
+      // Gesicht nur angedeutet: zwei Augen und eine Nase, damit man sieht, wohin sie schaut
+      [-1, 1].forEach(function (s) { var a = mesh(new THREE.SphereGeometry(A.kopf * 0.055, 6, 4), 'gesicht'); a.position.set(s * A.kopf * 0.15, A.kopf * 0.56, A.kopf * 0.41); kopf.add(a); });
+      var nase = mesh(new THREE.ConeGeometry(A.kopf * 0.05, A.kopf * 0.14, 6), 'haut'); nase.rotation.x = Math.PI / 2; nase.position.set(0, A.kopf * 0.45, A.kopf * 0.47); kopf.add(nase);
 
+    }
     var haarBasis=A.kopf,haarteile=[],graueStraehnen=[],altersLinien=[],bart=null;
     function haarMesh(geo,n){var m=mesh(geo,n);m.userData.altersHaar=true;kopf.add(m);haarteile.push(m);return m;}
-    if(altersdaten||opt.bart){var haarGeo=new THREE.SphereGeometry(A.kopf*.51,8,4,0,Math.PI*2,0,Math.PI*.40).toNonIndexed();haarGeo.parameters={haarRadius:A.kopf*.51};var kappe=haarMesh(haarGeo,'haar');kappe.name='haare';kappe.position.y=A.kopf*.5;kappe.scale.set(.82,1,.92);[-1,1].forEach(function(v){var m=haarMesh(new THREE.BoxGeometry(A.kopf*.10,A.kopf*.40,A.kopf*.10),'grau');m.name='graue_straehne'+v;m.position.set(v*A.kopf*.39,A.kopf*.58,-A.kopf*.02);graueStraehnen.push(m);});if(opt.bart){bart=haarMesh(new THREE.IcosahedronGeometry(1,0),'haar');bart.name='bart';bart.scale.set(A.kopf*.23,A.kopf*.18,A.kopf*.13);bart.position.set(0,A.kopf*.26,A.kopf*.39);}}
+    if(!detailfigur && (altersdaten||opt.bart)){var haarGeo=new THREE.SphereGeometry(A.kopf*.51,8,4,0,Math.PI*2,0,Math.PI*.40).toNonIndexed();haarGeo.parameters={haarRadius:A.kopf*.51};var kappe=haarMesh(haarGeo,'haar');kappe.name='haare';kappe.position.y=A.kopf*.5;kappe.scale.set(.82,1,.92);[-1,1].forEach(function(v){var m=haarMesh(new THREE.BoxGeometry(A.kopf*.10,A.kopf*.40,A.kopf*.10),'grau');m.name='graue_straehne'+v;m.position.set(v*A.kopf*.39,A.kopf*.58,-A.kopf*.02);graueStraehnen.push(m);});if(opt.bart){bart=haarMesh(new THREE.IcosahedronGeometry(1,0),'haar');bart.name='bart';bart.scale.set(A.kopf*.23,A.kopf*.18,A.kopf*.13);bart.position.set(0,A.kopf*.26,A.kopf*.39);}}
+    if (detailfigur) {
+      hals.userData.glied.scale.y = 1.18;
+      var K = A.kopf;
+      ['augenwinkel', 'iris', 'lippe', 'ohrinnen'].forEach(function (name, i) {
+        MAT[name] = new THREE.MeshLambertMaterial({color: [0xd6c6b5, 0x484338, 0x985e53, 0xb77b68][i]});
+      });
+      function gesichtsform(name, art, x, y, z, breite, hoehe, tiefe) {
+        var teil = mesh(new THREE.SphereGeometry(1, 12, 8), art);
+        teil.name = name;
+        teil.position.set(x * K, y * K, z * K);
+        teil.scale.set(breite * K, hoehe * K, tiefe * K);
+        kopf.add(teil);
+        return teil;
+      }
+      var kopfform = new THREE.SphereGeometry(1, 32, 24);
+      var pos = kopfform.attributes.position;
+      for (var i = 0; i < pos.count; i++) {
+        var y = pos.getY(i), x = pos.getX(i), z = pos.getZ(i);
+        var kiefer = 1 - .24 * Math.max(0, -y);
+        var hoehle = Math.exp(-Math.pow((y - .12) / .16, 2) - Math.pow((Math.abs(x) - .42) / .26, 2));
+        pos.setXYZ(i, x * kiefer, y, z - Math.max(0, z) * .10 * hoehle);
+      }
+      kopfform.computeVertexNormals();
+      var kopfhaut = mesh(kopfform, 'kopf');
+      kopfhaut.name = 'Gesichtsform';
+      kopfhaut.scale.set((opt.joerg ? .384 : .355) * K, .49 * K, .405 * K);
+      kopfhaut.position.set(0, .50 * K, -.012 * K);
+      kopf.add(kopfhaut);
+      gesichtsform('Nasenrücken', 'haut', 0, .49, .393, .052, .093, .061).rotation.x = -.3;
+      gesichtsform('Nasenspitze', 'haut', 0, .431, .435, .065, .038, .046);
+      gesichtsform('Unterlippe', 'lippe', 0, .306, .361, .084, .021, .034);
+      gesichtsform('Mundlinie', 'gesicht', 0, .324, .372, .080, .008, .025);
+      [-1, 1].forEach(function (seite) {
+        gesichtsform('Ohr', 'haut', seite * .341, .47, -.023, .054, .112, .053).rotation.z = -seite * .14;
+        gesichtsform('Ohrmuschel', 'ohrinnen', seite * .363, .478, .015, .024, .061, .016);
+        gesichtsform('Augenwinkel', 'augenwinkel', seite * .138, .555, .350, .062, .026, .035).rotation.y = seite * .24;
+        gesichtsform('Iris', 'iris', seite * .137, .555, .378, .024, .023, .015);
+        gesichtsform('Pupille', 'gesicht', seite * .137, .555, .390, .012, .015, .006);
+        gesichtsform('Braue', 'haar', seite * .138, .621, .344, .074, .013, .018).rotation.z = seite * -.09;
+      });
+      var haarkappe = new THREE.SphereGeometry(.51 * K, 30, 12, 0, Math.PI * 2, 0, Math.PI * .51);
+      var haar = haarMesh(haarkappe, 'haar');
+      haar.name = 'haare';
+      haar.position.set(0, .50 * K, -.012 * K);
+      haar.scale.set(.77, 1.06, .89);
+      haar.rotation.x = -.31;
+      if (opt.joerg) {
+        haar.rotation.x = -.52;
+        haarteile.push(gesichtsform('Kurzbart', 'haar', 0, .224, .288, .247, .176, .158));
+        [-1, 1].forEach(function (seite) {
+          var kante = gesichtsform('Bartkante', 'haar', seite * .186, .305, .237, .084, .146, .086);
+          kante.rotation.z = seite * -.31;
+          haarteile.push(kante);
+          gesichtsform('Graue Schläfe', 'grau', seite * .339, .667, -.068, .034, .094, .061).rotation.z = seite * .22;
+          var schnurrbart = gesichtsform('Schnurrbart', 'haar', seite * .069, .370, .385, .084, .026, .035);
+          schnurrbart.rotation.z = seite * -.22;
+          haarteile.push(schnurrbart);
+        });
+      }
+      if (opt.junge) {
+        // Kurzes Haar mit seitlich versetztem Pony.
+        haar.rotation.x = -.45;
+        var pony = gesichtsform('Pony', 'haar', -.09, .78, .305, .22, .074, .089);
+        pony.rotation.z = .24;
+        haarteile.push(pony);
+      }
+      if (opt.maedchen) [-1, 1].forEach(function (seite) {
+        for (var glied = 0; glied < 5; glied++) {
+          var zopfstueck = gesichtsform('Zopf', 'haar', seite * (.29 + .018 * glied),
+            .47 - .075 * glied, -.25 - .014 * glied, .077 - .007 * glied, .068, .065 - .005 * glied);
+          zopfstueck.rotation.z = seite * .22;
+          haarteile.push(zopfstueck);
+        }
+        gesichtsform('Zopfband', 'lippe', seite * .36, .17, -.306, .054, .023, .048);
+      });
+    }
     if(altersdaten){[-1,1].forEach(function(v){var m=mesh(new THREE.BoxGeometry(A.kopf*.15,A.kopf*.012,A.kopf*.008),'falte');m.name='freundliche_falte'+v;m.position.set(v*A.kopf*.19,A.kopf*.69,A.kopf*.43);m.rotation.z=v*.10;kopf.add(m);altersLinien.push(m);var e=mesh(new THREE.BoxGeometry(A.kopf*.11,A.kopf*.010,A.kopf*.008),'falte');e.name='augenlinie'+v;e.position.set(v*A.kopf*.29,A.kopf*.54,A.kopf*.38);e.rotation.z=-v*.24;kopf.add(e);altersLinien.push(e);});}
     function altersAussehen(){var a=p&&p.alter!==null?p.alter:25,d=altersprofil(a),kopfSkala=A.kopf/haarBasis;MAT.haar.color.setHex(0x624b35).lerp(new THREE.Color(0xe0ddd2),d.weiss);MAT.grau.color.setHex(0x9d998d).lerp(new THREE.Color(0xe0ddd2),d.weiss);haarteile.forEach(function(m){m.visible=a>=1;});graueStraehnen.forEach(function(m){m.visible=d.grau>0;m.scale.x=kopfSkala*d.grau;});if(bart)bart.visible=a>=18;var falte=altersSanft((a-35)/45);MAT.falte.color.copy(MAT.haut.color).lerp(new THREE.Color(0x88694f),.36*falte);altersLinien.forEach(function(m){m.visible=falte>0;m.scale.y=kopfSkala*falte;});}
 
@@ -4223,7 +4302,11 @@ var Gliederpuppe = (function () {
       var ell = gelenk(sch, 'ellbogen' + S, 0, -A.oberarm, 0, A.unterarm, A.oberarm * 0.12, A.unterarm * 0.11, 'arm', -1);
       var hand = gelenk(ell, 'hand' + S, 0, -A.unterarm, 0, 0, 0, 0, 'haut', -1, A.unterarm * 0.1);
       var flaeche = A.hand * 0.52, breit = A.hand * 0.46;
-      var teller = mesh(new THREE.BoxGeometry(A.hand * 0.16, flaeche, breit), 'haut'); teller.position.y = -flaeche / 2; hand.add(teller);
+      var teller = mesh(detailfigur ? new THREE.SphereGeometry(1, 12, 8) :
+        new THREE.BoxGeometry(A.hand * 0.16, flaeche, breit), 'haut');
+      if (detailfigur) teller.scale.set(A.hand * .095, flaeche * .61, breit * .52);
+      teller.position.y = -flaeche / 2;
+      hand.add(teller);
       // vier Finger mit je zwei Gliedern, dazu der Daumen vorn (+Z) – nicht bei „einfach“ (Leute in der Stadt: bei 480×270 Pixeln sieht man keine Finger)
       if (!opt.einfach) for (var f = 0; f < 4; f++) {
         var fl = A.hand * (f === 1 ? 0.25 : f === 3 ? 0.19 : 0.23), z = breit * (0.36 - f * 0.24), r = A.hand * 0.035;
@@ -4260,7 +4343,7 @@ var Gliederpuppe = (function () {
       farben: function (name) {
         var sch = SCHEMA[name] || SCHEMA.holz; p.schema = name;
         for (var n in MAT) {
-          if(n==='haar'||n==='grau'||n==='falte')continue;var c = sch[n]; if (n === 'gelenk' && c === null) { MAT.gelenk.visible = false; continue; }
+          if(!Object.prototype.hasOwnProperty.call(sch,n)&&n!=='gelenk')continue;var c = sch[n]; if (n === 'gelenk' && c === null) { MAT.gelenk.visible = false; continue; }
           MAT[n].visible = true; MAT[n].color.setHex(c);
         }
         if(p.zeichnungAktualisieren)p.zeichnungAktualisieren();
@@ -4271,6 +4354,7 @@ var Gliederpuppe = (function () {
       landen: function (staerke) { p.landung = Math.max(p.landung, staerke || 0.6); },   // flach: die Höhe macht das Spiel selbst (echter Sprung)
       bewegen: bewegen
     };
+    p.detailfigur = detailfigur;
     p.verschmelzen=opt.verschmelzen!==false;
     p.farben(opt.schema || 'holz');p.bart=!!opt.bart;p.stock=!!opt.stock;altersAussehen();
     p.gruppe.userData.puppe = p;
@@ -4860,7 +4944,17 @@ puppe.updateWorldMatrix(true,true);['L','R'].forEach(function(s){c['hand'+s]=pup
     }
   }
 
-  return { bauen: bauen, WINTERTAKTE:WINTERTAKTE, HOCHWASSERTAKTE:HOCHWASSERTAKTE, ALTERSTAKTE:ALTERSTAKTE, EREIGNISTAKTE:EREIGNISTAKTE, VORRATTAKTE:VORRATTAKTE, ANGELTAKTE:ANGELTAKTE, SAEUGLING:true, ALTERSGRENZEN:ALTERSGRENZEN, altersbewegung:altersbewegung, mindestalter:mindestalter, altersprofil:altersprofil, ALTERSVERLAUF:ALTERSVERLAUF, GESTEN:GESTEN, GANGARTEN:GANGARTEN, GANGWECHSEL:GANGWECHSEL, KOPF_ANTEIL:.150, KIND_KOPF_ANTEIL:.180, KLEINKINDARTEN:KLEINKINDARTEN, KLEINKINDANTEIL:KLEINKINDANTEIL, REITTAKTE:REITTAKTE, LEHRETAKTE:LEHRETAKTE, LADENTAKTE:LADENTAKTE, LAENDETAKTE:LAENDETAKTE, PELZERTAKTE:PELZERTAKTE, GASSENTAKTE:GASSENTAKTE, FESTTAKTE:FESTTAKTE, ANTEIL: ANTEIL, MIXAMO: MIXAMO, SCHEMA: SCHEMA, POSEN: POSEN, POSENFOLGEN: POSENFOLGEN, winkelGrenzen: winkelGrenzen,
+  function joerg(groesse, eigenart) {
+    var opt = {groesse: groesse || 1.75, alter: 53, schema: 'gewand', joerg: true};
+    if (eigenart !== undefined && eigenart !== null) opt.eigenart = eigenart;   // 25.12.: eine Puppe ohne eigenart bekommt p.eigenart = null, nicht undefined - null rutschte hier durch und die Pruefung in bauen() warf dann 'eigenart muss zwischen 0 und 1 liegen'
+    var p = bauen(opt);
+    var kleidung = typeof Kleidung !== 'undefined' ? Kleidung : typeof require === 'function' ? require('./kleidung.js') : null;
+    if (kleidung) p.kleider = kleidung.anziehen(p, ['hemd', 'beinlinge', 'kittel', 'steinmetzschuerze'], {
+      hemd: 0xc3b9a2, beinlinge: 0x665144, kittel: 0x58696e, steinmetzschuerze: 0x92745b
+    });
+    return p;
+  }
+  return { bauen: bauen, joerg: joerg, WINTERTAKTE:WINTERTAKTE, HOCHWASSERTAKTE:HOCHWASSERTAKTE, ALTERSTAKTE:ALTERSTAKTE, EREIGNISTAKTE:EREIGNISTAKTE, VORRATTAKTE:VORRATTAKTE, ANGELTAKTE:ANGELTAKTE, SAEUGLING:true, ALTERSGRENZEN:ALTERSGRENZEN, altersbewegung:altersbewegung, mindestalter:mindestalter, altersprofil:altersprofil, ALTERSVERLAUF:ALTERSVERLAUF, GESTEN:GESTEN, GANGARTEN:GANGARTEN, GANGWECHSEL:GANGWECHSEL, KOPF_ANTEIL:.150, KIND_KOPF_ANTEIL:.180, KLEINKINDARTEN:KLEINKINDARTEN, KLEINKINDANTEIL:KLEINKINDANTEIL, REITTAKTE:REITTAKTE, LEHRETAKTE:LEHRETAKTE, LADENTAKTE:LADENTAKTE, LAENDETAKTE:LAENDETAKTE, PELZERTAKTE:PELZERTAKTE, GASSENTAKTE:GASSENTAKTE, FESTTAKTE:FESTTAKTE, ANTEIL: ANTEIL, MIXAMO: MIXAMO, SCHEMA: SCHEMA, POSEN: POSEN, POSENFOLGEN: POSENFOLGEN, winkelGrenzen: winkelGrenzen,
     poseSpeichern: function (name, pose) { if (typeof name !== 'string' || !/^[a-z][a-z0-9_]*$/.test(name) || name === '__proto__' || name === 'constructor' || name === 'prototype') throw new Error('Gültiger deutscher Posenname benötigt'); pruefeWinkelsatz(pose); var kopie = {}; Object.keys(pose).forEach(function (n) { kopie[n] = pose[n].slice(); }); POSEN[name] = kopie; return kopie; }
   };
 })();
@@ -5580,7 +5674,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Moebel;
  */
 var Kleidung = (function () {
   'use strict';
-  var materialien = {}, geometrien = {}, teileNamen = ['kinderkittel','hemdchen','kittel','hemd','beinlinge','bruoche','schuerze','lederschuerze','pelzkragen','pelzmuetze','brautkranz','festgewand','schleier','haube','gebende','gugel','filzhut','strohhut','wappenrock','eisenhut','mantel','lumpen','guertel_mit_beutel','wintermantel','kapuze','faeustlinge','fellstiefel','wintertuch'];
+  var materialien = {}, geometrien = {}, teileNamen = ['kinderkittel','hemdchen','kittel','hemd','beinlinge','bruoche','schuerze','lederschuerze','steinmetzschuerze','pelzkragen','pelzmuetze','brautkranz','festgewand','schleier','haube','gebende','gugel','filzhut','strohhut','wappenrock','eisenhut','mantel','lumpen','guertel_mit_beutel','wintermantel','kapuze','faeustlinge','fellstiefel','wintertuch'];
   var saetze = {
     winter:['hemd','beinlinge','kittel','wintermantel','kapuze','faeustlinge','fellstiefel'], bettler:['lumpen','bruoche'], knecht:['hemd','beinlinge','kittel','guertel_mit_beutel'], magd:['hemd','beinlinge','kittel','schuerze','haube'],
     buerger:['hemd','beinlinge','kittel','filzhut','guertel_mit_beutel'], buergerin:['hemd','beinlinge','kittel','gebende','mantel'],
@@ -5593,6 +5687,17 @@ var Kleidung = (function () {
     if(!geometrien[n]) {
       if(n==='box')geometrien[n]=new THREE.BoxGeometry(1,1,1);
       if(n==='ring')geometrien[n]=new THREE.CylinderGeometry(1,1,1,4,1,true);
+      if(n==='spielerring')geometrien[n]=new THREE.CylinderGeometry(.82,.82,1,12,1,true);
+      if(n==='schuerzenleder') {
+        var leder = new THREE.Shape();
+        leder.moveTo(-.061, .138); leder.lineTo(.061, .138);
+        leder.lineTo(.066, .029); leder.lineTo(.106, -.087);
+        leder.quadraticCurveTo(.118, -.23, .102, -.273);
+        leder.quadraticCurveTo(0, -.284, -.102, -.273);
+        leder.quadraticCurveTo(-.118, -.23, -.106, -.087);
+        leder.lineTo(-.066, .029); leder.closePath();
+        geometrien[n] = new THREE.ExtrudeGeometry(leder, {depth:.004, bevelThickness:.002, bevelSize:.002, bevelSegments:1, curveSegments:5});
+      }
       if(n==='hut')geometrien[n]=new THREE.CylinderGeometry(0.75,1,1,8);
       if(n==='krempe')geometrien[n]=new THREE.CylinderGeometry(1,1,1,8);
       if(n==='haube')geometrien[n]=new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,Math.PI/2);
@@ -5616,7 +5721,7 @@ var Kleidung = (function () {
     var H=puppe.groesse, liste=[], G=puppe.gelenke;
     function farbe(t,standard){return Object.prototype.hasOwnProperty.call(farben,t)?farben[t]:standard;}
     function teil(t,n){var g=new THREE.Group();g.name=t+' / '+n;g.userData.kleidung=true;g.userData.teil=t;g.userData.gelenk=n;g.userData.verdeckt=[];g.userData.ziel=G[n];liste.push(g);return g;}
-    function form(g,n,f,x,y,z,b,h,t){var m=new THREE.Mesh(geo(n),mat(f));m.position.set(x*H,y*H,z*H);m.scale.set(b*H,h*H,t*H);m.castShadow=true;m.userData.kleidungsMesh=true;g.add(m);return m;}
+    function form(g,n,f,x,y,z,b,h,t){var m=new THREE.Mesh(geo(n==='ring'&&puppe.detailfigur?'spielerring':n),mat(f));m.position.set(x*H,y*H,z*H);m.scale.set(b*H,h*H,t*H);m.castShadow=true;m.userData.kleidungsMesh=true;g.add(m);return m;}
     function verdecken(g,n){G[n].children.forEach(function(m){if((m.isMesh||m.userData.zeichnungsQuelle)&&!m.userData.verschmolzen)g.userData.verdeckt.push(m);});}
     function huelle(t,n,f,zuschlag){
       var g=teil(t,n), m=G[n].userData.glied;
@@ -5645,6 +5750,15 @@ var Kleidung = (function () {
       if(t==='schleier'){var g=teil(t,'kopf'),f=farbe(t,0xe2d7bd);form(g,'ring',f,0,.09,0,.073,.035,.082);form(g,'haube',f,0,.115,0,.071,.040,.08);form(g,'box',f,0,.022,-.083,.14,.19,.018);[-1,1].forEach(function(v){form(g,'box',f,v*.070,.012,-.015,.012,.13,.12);});G.kopf.traverse(function(m){if(m.userData.kleidungsMesh&&!m.userData.verschmolzen)g.userData.verdeckt.push(m);});}
       if(t==='pelzkragen'){var g=teil(t,'brust');[-1,1].forEach(function(v){form(g,'beutel',farbe(t,0x816346),v*.09,.195,0,.065,.042,.14);});form(g,'beutel',farbe(t,0x816346),0,.19,.10,.13,.042,.065);}
       if(t==='pelzmuetze'){var g=teil(t,'kopf');form(g,'hut',farbe(t,0x76583f),0,.15,0,.112,.115,.125);form(g,'ring',farbe(t,0x977a57),0,.108,0,.116,.035,.13);}
+      if(t==='steinmetzschuerze'){
+        var leder = teil(t, 'brust');
+        form(leder,'schuerzenleder',f,0,0,.132,1,1,1).rotation.x=-.12;
+        [-1,1].forEach(function(seite){
+          var band=form(leder,'box',f,seite*.055,.154,.101,.012,.084,.013);
+          band.rotation.x=-.57;
+          band.rotation.z=-seite*.17;
+        });
+      }
       if(t==='lederschuerze'){var o=teil(t,'brust');form(o,'box',f,0,.09,.145,.15,.18,.013);var a=teil(t,'bauch');form(a,'box',f,0,.025,.15,.15,.09,.013);var b=teil(t,'becken');form(b,'ring',0x4e3828,0,.06,0,.157,.014,.13);['L','R'].forEach(function(s){var g=teil(t,'huefte'+s);form(g,'box',f,0,-.145,.175,.145,.295,.013);var k=teil(t,'knie'+s);form(k,'box',f,0,-.035,.12,.145,.07,.013);});}
       if(t==='schuerze'){var o=teil(t,'brust');form(o,'box',f,0,0.09,0.107,0.145,0.17,0.009);var a=teil(t,'bauch');form(a,'box',f,0,0.025,0.113,0.145,0.08,0.009);['L','R'].forEach(function(s){var g=teil(t,'huefte'+s);form(g,'box',f,0,-0.12,0.154,0.145,0.235,0.01);});}
       if(['haube','gebende','gugel','filzhut','strohhut','eisenhut'].indexOf(t)>=0)kopfteil(t,f);
@@ -5662,7 +5776,7 @@ var Kleidung = (function () {
       var zustand=puppe.gruppe.userData.kleidungsLod;
       if(!zustand) {
         zustand={anzahl:0,formen:[]};puppe.gruppe.userData.kleidungsLod=zustand;
-        puppe.gruppe.traverse(function(m){if(!(m.isMesh||m.userData.zeichnungsQuelle)||m.userData.verschmolzen||m.userData.kleidungsMesh||!m.userData.art)return;var p=m.geometry.parameters,n=m.geometry.type,klein=m.geometry;
+        if (!puppe.detailfigur) puppe.gruppe.traverse(function(m){if(!(m.isMesh||m.userData.zeichnungsQuelle)||m.userData.verschmolzen||m.userData.kleidungsMesh||!m.userData.art)return;var p=m.geometry.parameters,n=m.geometry.type,klein=m.geometry;
           var schluessel='puppe/'+n+'/'+JSON.stringify(p);
           if(!geometrien[schluessel]) {
             if(n==='SphereGeometry')klein=new THREE.SphereGeometry(p.radius,4,3);
@@ -5708,7 +5822,53 @@ function gruppe(n){var g=new THREE.Group();g.name=n;g.userData.griffpunkt={x:0,y
 function form(g,n,f,x,y,z,b,h,t){var m=new THREE.Mesh(geo(n),mat(f));m.position.set(x,y,z);m.scale.set(b,h,t);m.castShadow=true;g.add(m);return m;}
 function stiel(g,l){form(g,'stab',0x816044,0,l/2-0.1,0,0.017,l,0.017);}
 function hacke(){var g=gruppe('hacke');stiel(g,1.05);form(g,'box',0x666966,0,0.92,0.11,0.17,0.028,0.24);return g;}
-function hammer(){var g=gruppe('hammer');stiel(g,0.4);form(g,'box',0x656965,0,0.29,0,0.065,0.065,0.16);return g;}
+function hammer() {
+  var g = gruppe('hammer');
+  if (!geos.hammerStiel) {
+    var profil = [
+      [0, -0.10], [0.016, -0.10], [0.020, -0.092], [0.019, -0.065],
+      [0.016, 0.015], [0.014, 0.13], [0.016, 0.235], [0.018, 0.28],
+      [0.016, 0.30], [0, 0.30]
+    ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+    var griff = new THREE.LatheGeometry(profil, 24);
+    griff.scale(1, 1, 0.73);
+
+    // Längs verlaufende Farbvariation, mit dunklerem Holz an der Griffstelle.
+    var position = griff.attributes.position, farben = [], farbe = new THREE.Color();
+    for (var i = 0; i < position.count; i++) {
+      var y = position.getY(i);
+      var winkel = Math.atan2(position.getX(i), position.getZ(i) / 0.73);
+      var maserung = Math.sin(9 * winkel + 8 * y) + 0.5 * Math.sin(15 * winkel - 13 * y);
+      var abrieb = Math.exp(-Math.pow((y + 0.015) / 0.075, 2));
+      farbe.setHex(0xa27649).multiplyScalar(0.94 + 0.075 * maserung - 0.20 * abrieb);
+      farben.push(farbe.r, farbe.g, farbe.b);
+    }
+    griff.setAttribute('color', new THREE.Float32BufferAttribute(farben, 3));
+    geos.hammerStiel = griff;
+    mats.hammerHolz = new THREE.MeshLambertMaterial({vertexColors: true});
+
+    // Der Kopf behält die Schlagrichtung +Z. Die Stirnflächen sind heller als die Flanken.
+    var querschnitt = new THREE.Shape();
+    querschnitt.moveTo(-0.027, -0.027);
+    querschnitt.lineTo(0.027, -0.027);
+    querschnitt.lineTo(0.027, 0.027);
+    querschnitt.lineTo(-0.027, 0.027);
+    querschnitt.closePath();
+    geos.hammerKopf = new THREE.ExtrudeGeometry(querschnitt, {
+      depth: 0.148, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, steps: 1
+    });
+    geos.hammerKopf.translate(0, 0.29, -0.074);
+    mats.hammerEisen = [
+      new THREE.MeshPhongMaterial({color: 0x777a76, specular: 0x424440, shininess: 25}),
+      new THREE.MeshPhongMaterial({color: 0x424642, specular: 0x242624, shininess: 10})
+    ];
+  }
+  var holz = new THREE.Mesh(geos.hammerStiel, mats.hammerHolz);
+  var eisen = new THREE.Mesh(geos.hammerKopf, mats.hammerEisen);
+  holz.castShadow = eisen.castShadow = true;
+  g.add(holz, eisen);
+  return g;
+}
 function spiess(){var g=gruppe('spiess');form(g,'stab',0x795d40,0,0.65,0,0.018,1.92,0.018);form(g,'spitze',0x7f8582,0,1.75,0,0.045,0.28,0.024);g.userData.laenge=2.2;return g;}
 function behaelter(n){var g=gruppe(n),f=n==='eimer'?0x80614a:0x9f8053;form(g,'korb',f,0,-0.25,0,0.145,0.23,0.145);form(g,'scheibe',f,0,-0.369,0,0.105,0.008,0.105);var k=form(g,'griff',n==='eimer'?0x696b65:0x92724c,0,-0.153,0,0.14,0.14,0.14);if(n==='eimer')[-0.30,-0.19].forEach(function(y){form(g,'korb',0x595a53,0,y,0,0.146,0.016,0.146);});else[-0.33,-0.28,-0.23,-0.18].forEach(function(y){form(g,'korb',0xb49965,0,y,0,0.146,0.008,0.146);});k.name='henkel';return g;}
 function korb(){return behaelter('korb');}function eimer(){return behaelter('eimer');}
@@ -9403,9 +9563,65 @@ var Stadttiere = (function () {
   }
   function taubenschwarm(o){o=optionen(o);var n=o.anzahl===undefined?8:o.anzahl;if(typeof n!=='number'||Math.floor(n)!==n||n<5||n>12)throw new Error('Taubenschwarm benötigt 5 bis 12 Tiere');var g=new THREE.Group(),seed=(o.saat===undefined?0:o.saat)>>>0;g.name='taubenschwarm';g.gruppe=g;g.tauben=[];function zufall(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}for(var j=0;j<n;j++){var b=taube({saat:seed});b.position.set((j%4-1.5)*.28+(zufall()-.5)*.12,0,(Math.floor(j/4)-1)*.28+(zufall()-.5)*.12);b.userData.versatz=j*.045+zufall()*.035;g.add(b);g.tauben.push(b);}g.setze=function(art,t){zahl(t);g.tauben.forEach(function(b){b.setze(art,Math.max(0,t-b.userData.versatz));b.zeichnungAktualisieren();});g.fertig=g.tauben.every(function(b){return b.fertig;});return g;};g.setze('picken',0);return g;}
   function ratte(o){o=optionen(o);var seed=(o.saat===undefined?0:o.saat)>>>0,g=new THREE.Group(),r=punkt(g,'rumpf',0,.085,0),f=0x625e56,beine=vierbeine(g,r,f,0xb09080,.08,-.020,.039),kopf=punkt(r,'kopf',0,.02,.12),schwanz=punkt(r,'schwanz',0,.01,-.105),spitze=punkt(schwanz,'schwanzspitze',0,0,-.18),zeit=0,artZeit=0,weg=0,alt='';g.name='ratte';g.gruppe=g;g.userData.saat=seed;
-    form(r,'ico',f,0,0,0,.035,.038,.12);form(kopf,'ico',f,0,0,0,.026,.03,.048);form(kopf,'ico',0xaf8d7c,0,-.008,.045,.012,.009,.015);
-    [-1,1].forEach(function(x){form(kopf,'ico',0xa88b7b,x*.025,.026,-.008,.017,.019,.013);form(kopf,'ico',0x24251f,x*.021,.008,.026,.005,.005,.004);});
-    form(schwanz,'box',0xa78b7e,0,0,-.09,.008,.008,.18);form(spitze,'box',0xa78b7e,0,0,-.05,.006,.006,.10);
+    if (!geometrien.rattenOval) {
+      geometrien.rattenOval = new THREE.SphereGeometry(1, 12, 8);
+      geometrien.rattenDetail = new THREE.SphereGeometry(1, 8, 5);
+      geometrien.rattenBein = new THREE.CylinderGeometry(.42, .5, 1, 7);
+      geometrien.rattenBart = new THREE.CylinderGeometry(.2, .5, 1, 3);
+      // Zwei verjüngte, gebogene Stücke treffen sich am animierten Gelenk.
+      [[.18, .008, .0045, .020], [.10, .0045, .0008, .009]].forEach(function (masse, i) {
+        var laenge = masse[0], profil = [];
+        for (var j = 0; j <= 10; j++) {
+          var u = j / 10;
+          profil.push(new THREE.Vector2(THREE.MathUtils.lerp(masse[1], masse[2], u), u * laenge));
+        }
+        var haut = new THREE.LatheGeometry(profil, 8);
+        var position = haut.attributes.position;
+        for (var v = 0; v < position.count; v++) {
+          var y = position.getY(v), welle = Math.sin(Math.PI * y / laenge);
+          position.setXYZ(v, position.getX(v) + masse[3] * welle, position.getZ(v) - masse[3] * .7 * welle, -y);
+        }
+        haut.computeVertexNormals();
+        geometrien['rattenSchwanz' + i] = haut;
+      });
+    }
+    var fell = 'rattenOval', detail = 'rattenDetail', pfotenfarbe = 0x997068;
+    form(r, fell, 0x7d6a57, 0, -.006, .002, .045, .041, .118);
+    form(r, fell, 0x514339, 0, .018, -.027, .048, .050, .098).rotation.x = -.20;
+    form(r, fell, 0x625246, 0, .004, .063, .040, .040, .067);
+    form(kopf, fell, 0x55473d, 0, .003, -.011, .032, .034, .043);
+    form(kopf, fell, 0x6e5b4e, 0, -.010, .025, .023, .021, .036).rotation.x = .27;
+    form(kopf, detail, 0x956961, 0, -.012, .057, .010, .007, .006);
+    [-1, 1].forEach(function (seite) {
+      var ohr = punkt(kopf, 'ohr', seite * .025, .022, -.023);
+      ohr.rotation.z = -seite * .30;
+      ohr.rotation.y = seite * .32;
+      form(ohr, detail, 0x63473f, 0, .010, 0, .014, .020, .007);
+      form(ohr, detail, 0xa47468, 0, .011, .004, .010, .015, .004);
+      form(kopf, detail, 0x1b1715, seite * .026, .009, .021, .008, .008, .008);
+      form(kopf, detail, 0x9d8c77, seite * .030, .012, .026, .002, .002, .002);
+      form(kopf, detail, 0x80695b, seite * .013, -.014, .041, .013, .010, .018);
+      for (var j = 0; j < 5; j++) {
+        var bart = form(kopf, 'rattenBart', 0xaaa193, 0, 0, 0, .00052, 1, .00052);
+        ausrichten(bart, new THREE.Vector3(seite * .019, -.010 - j * .0017, .042),
+          new THREE.Vector3(seite * (.047 + j * .002), .006 - j * .006, .060 - j * .006));
+        bart.castShadow = false;
+      }
+    });
+    beine.forEach(function (bein) {
+      bein.ober.geometry = geometrien.rattenBein;
+      bein.unter.geometry = geometrien.rattenBein;
+      bein.unter.material = material(pfotenfarbe);
+      bein.pfote.geometry = geometrien.rattenDetail;
+      bein.pfote.scale.x *= .55;
+      bein.pfote.scale.z *= .65;
+      // Die Zehen folgen auch der Gegenrotation der Pfote beim Aufsetzen.
+      for (var j = -1; j <= 1; j++) {
+        form(bein.pfote, detail, pfotenfarbe, j * .55, -.10, .86, .22, .30, .58).rotation.y = j * .14;
+      }
+    });
+    form(schwanz, 'rattenSchwanz0', 0x88645b, 0, 0, 0, 1, 1, 1);
+    form(spitze, 'rattenSchwanz1', 0x947067, 0, 0, 0, 1, 1, 1);
     g.kontakte=function(){return kontakte(g,beine);};g.bewegen=function(art,dt,tempo){if(['huschen','sitzen','verschwinden'].indexOf(art)<0)throw new Error('Unbekannte Rattenbewegung');zahl(dt);if(tempo===undefined)tempo=art==='huschen'?1.35:0;zahl(tempo);if(alt!==art){artZeit=0;weg=0;}alt=art;zeit+=dt;artZeit+=dt;weg+=tempo*dt;g.art=art;g.zeit=zeit;g.fertig=false;g.uebergang=0;r.position.y=.085;r.rotation.set(0,0,0);r.scale.set(1,1,1);kopf.rotation.set(0,0,0);schwanz.rotation.x=art==='sitzen'?.75:0;schwanz.rotation.y=.12*Math.sin(zeit*6+seed*.01);spitze.rotation.y=-.18*Math.sin(zeit*6+seed*.01);if(art==='sitzen'){r.rotation.x=-.75;r.position.y=.112;kopf.rotation.x=.3+.08*Math.sin(zeit*8);}if(art==='verschwinden'){g.uebergang=Math.min(1,artZeit/.5);g.fertig=artZeit>=.5;var q=weich(g.uebergang);r.scale.y=1-.82*q;r.position.y=.085-.040*q;}var lauf=art==='huschen'&&tempo>0,stand=.64,strecke=.075;beine.forEach(function(b,i){var z=b.hip.z,y=b.hoehe/2,phase=((weg/strecke+(i===0||i===3?0:.5))%1+1)%1;b.stand=!lauf;if(lauf){b.stand=phase<stand;if(b.stand)z+=strecke*stand/2-strecke*phase;else{var u=(phase-stand)/(1-stand);z+=-strecke*stand/2+strecke*stand*weich(u);y+=.016*Math.sin(u*Math.PI);}}if(art==='sitzen'&&b.name.indexOf('vorn')===0){y=.09;z=.10;b.stand=false;}fussSetzen(b,z,y,r,g);});g.updateMatrixWorld(true);return g;};g.bewegen('sitzen',0);return zeichnung(g);}
   function spielzeug(name){var g=new THREE.Group();g.name=name;g.gruppe=g;g.userData.annahme=true;g.bewegen=function(art,dt){zahl(dt);return g;};return g;}
   function holzpferdchen(){var g=spielzeug('holzpferdchen'),holz=0x9e774b;form(g,'box',holz,0,.18,0,.018,.36,.018);form(g,'box',holz,0,.365,0,.035,.09,.045);form(g,'ico',holz,0,.41,.025,.038,.05,.066);form(g,'box',holz,0,.397,.083,.038,.028,.046);[-1,1].forEach(function(x){form(g,'tetra',holz,x*.025,.452,.005,.016,.025,.02);form(g,'ico',0x332b24,x*.036,.418,.045,.004,.004,.004);});form(g,'box',0x584333,0,.423,-.034,.025,.048,.015);g.griff=punkt(g,'griff',0,.24,0);return zeichnung(g);}
@@ -12634,6 +12850,7 @@ var KIND = (function () { var k = { an: false, name: '', maedchen: false };
 var KIND_HUNGER = 0.5, KIND_SCHRIFT = 1.3;     // im Kindermodus: Hunger halb so schnell, Gesprächsschrift 1,3× so groß
 function kindSpeichern() { try { localStorage.setItem('wzf_kind', JSON.stringify({ an: KIND.an, name: KIND.name, maedchen: KIND.maedchen })); } catch (e) {} }
 function mf(junge, maedle) { return KIND.an && KIND.maedchen ? maedle : junge; }   // was die Leute sagen, je nachdem, ob ein Mädle vor ihnen steht
+function spielerIstKind() { return EPOCHE === 1400 && KIND.an; }
 function anrede() { return mf('Junge', 'Mädle'); }
 function kindRufname(sonst) { return KIND.an && KIND.name ? KIND.name.charAt(0) + KIND.name.slice(1).toLowerCase() : sonst; }
 function kindZeile(kind, erwachsen) { return KIND.an ? kind : erwachsen; }   // je Zeile zwei Fassungen – die Erwachsenenfassung kann später eigene (historisch strengere) Reaktionen bekommen
@@ -14555,7 +14772,7 @@ function spielerAlter() { if (!AUFTRAG.alterBasis) { AUFTRAG.alterBasis = { tag:
 function spielerName() { return AUFTRAG.vorname ? AUFTRAG.vorname.charAt(0) + AUFTRAG.vorname.slice(1).toLowerCase() : ''; }   // die erste Generation hat keinen Vornamen – sie ist „der Fremde“
 var GEN = { alterGesetzt: -1, opa: null, graeber: [] };
 function generationWeiter(dt) { if (EPOCHE !== 1400 || !PUPPE) return; var a = spielerAlter();
-  if (PUPPE.setzeAlter && Math.abs(a - GEN.alterGesetzt) > 0.2 && (a > 25 || GEN.alterGesetzt < 0)) { try { PUPPE.setzeAlter(Math.min(80, Math.max(16, a))); if (window.Kleidung && Kleidung.aktualisieren) Kleidung.aktualisieren(PUPPE); } catch (e) {} GEN.alterGesetzt = a; }
+  if (!spielerIstKind() && PUPPE.setzeAlter && Math.abs(a - GEN.alterGesetzt) > 0.2 && (a > 25 || GEN.alterGesetzt < 0)) { try { PUPPE.setzeAlter(Math.min(80, Math.max(16, a))); if (window.Kleidung && Kleidung.aktualisieren) Kleidung.aktualisieren(PUPPE); } catch (e) {} GEN.alterGesetzt = a; }
   var O = AUFTRAG.opa, kh = kammerHaus();
   if (O && kh && kh.tuer && window.Gliederpuppe) { if (!GEN.opa) { try { var t = kh.tuer, ix = t.innen ? t.innen[0] : 0, iy = t.innen ? t.innen[1] : 1, ex = t.e ? t.e[0] : 1, ey = t.e ? t.e[1] : 0, bx = t.mitte[0] - ix * 1.3 + ex * 1.4, by = t.mitte[1] - iy * 1.3 + ey * 1.4;
         var g = new THREE.Group(), pu = Gliederpuppe.bauen({ alter: Math.min(80, O.alter + (holzTagNr() - O.tag) / 365), groesse: 1.7, schema: 'gewand', einfach: true, bart: true, stock: true }); if (window.Kleidung) try { Kleidung.anziehen(pu, Kleidung.satz('buerger')); } catch (e) {}
@@ -14646,7 +14863,7 @@ function rumtreiberWelt() {
     haeuser: HAEUSER.map(function (h, i) { h.__rt = i; return { p: h.pts.map(function (q) { return [r(q[0]), r(q[1])]; }), a: h.art, n: h.n || '', b: h.beruf || '', z: h.zweck || '', s: h.anzeige || '' }; }),
     mauern: MAUERN.filter(function (m) { return !m.kern; }).map(function (m) { return [r(m.a[0]), r(m.a[1]), r(m.b[0]), r(m.b[1])]; }),
     tore: (WELT.tore || []).map(function (t) { return [r(t[0]), r(t[1])]; }),
-    orte: (window.TAGESABLAUF && TAGESABLAUF.orte) || {},
+    ortnamen: (window.TAGESABLAUF && TAGESABLAUF.orte) || {},   // 25.12.: hiess 'orte' wie die Ortsliste zwei Zeilen tiefer - im selben Objekt gewinnt der letzte, darum stand auf der Karte 'Gerade: bett' statt 'zu Hause, schlaeft'
     leute: LEUTE.map(function (l) { return { n: l.name || '', a: l.rolle || l.art || '', h: l.heimHaus && l.heimHaus.__rt !== undefined ? l.heimHaus.__rt : -1 }; }), orte: rumtreiberOrte() };
 }
 function rumtreiberOrte() {                       // 11.10.: Arbeitsplätze und Läden als Zeichen auf der Karte – damit man den Grind findet
@@ -14663,6 +14880,15 @@ function rumtreiberOrte() {                       // 11.10.: Arbeitsplätze und 
   var lh = typeof lehrHaus === 'function' && AUFTRAG.lehre && AUFTRAG.lehre < 3 ? lehrHaus() : null; if (lh) mit(lh.cx, lh.cy, 'Schusterei', AUFTRAG.lehre === 1 ? 'dein Lehrplatz' : 'deine Werkbank · 3 Heller das Paar');
   if (AUFTRAG.lehre >= 2 && !AUFTRAG.buergerrecht) { var vg = LEUTE.concat(TAGESLEUTE).filter(function (q) { return /BURGVOGT/.test(q.name || ''); })[0]; if (vg) mit(vg.x, vg.y, 'Burgvogt', 'Bürgerrecht · 40 Heller'); }
   TAGESLEUTE.forEach(function (l) { var L = verkaeuferListe(l); if (L && l.werkbank) mit(l.werkbank.x, l.werkbank.y, (l.name.split(', DER ')[1] || '').charAt(0) + (l.name.split(', DER ')[1] || '').slice(1).toLowerCase(), L.map(function (a) { return MOEBEL_KATALOG[a] ? MOEBEL_KATALOG[a].n : a; }).join(', '), true); });
+  var kleiderPreise = SPIELER ? SPIELER.kleidung.slice(1, 4).map(function (k) { return k.name + ' ' + k.preis; }).join(' · ') : 'Kleidung';
+  TAGESLEUTE.forEach(function (l) {                // 25.12.: Kleidung ist der halbe Lebensweg, und der Schneider stand auf keiner Karte - die Zeichen oben gibt es nur für Möbelverkäufer
+    var n = l.name || '';
+    if (verkaeuferListe(l)) return;               // hat schon ein Zeichen (Kürschner: Pelzkragen, Pelzmütze)
+    var w = l.werkbank, h = l.heimHaus, x = w ? w.x : h ? h.cx : null, y = w ? w.y : h ? h.cy : null;
+    if (x === null) return;                       // Reisende wie Çetin haben kein Haus in der Stadt
+    if (/SCHNEIDER/.test(n)) mit(x, y, 'Schneider', kleiderPreise, true);
+    else if (/TUCHHÄNDLER/.test(n)) mit(x, y, 'Tuchhändler', 'feines Gewand (nur für Bürger)', true);
+  });
   return o;
 }
 // ---- Das Stadtbuch (11.10., Andreas: „Wertheim Dashboard … Geldfluss, Menschen, Warenfluss“): Taste N, zweites Fenster wie die Karte ----
@@ -16048,6 +16274,42 @@ function kramZurueck() { if (EPOCHE !== 1400 || AUFTRAG.rede || P.drinnen) retur
   B.forEach(function (b, k) { if (b.kram === o.nr) i = k; }); if (i < 0) return false; B.splice(i, 1); var w = AUFTRAG.kramWeg[o.nr]; delete AUFTRAG.kramWeg[o.nr]; kramZeigen(o, true);
   if (w && w.zeuge) { AUFTRAG.dieb = Math.max(0, (AUFTRAG.dieb || 0) - 1); uebermutMinus(2); var bes = kramBesitzer(o); if (bes && !istVersteckt(bes) && Math.hypot(P.x - bes.x, P.y - bes.y) < 18) GRUSS = { wer: (bes.name || '').split(',')[0], text: 'Na also. Wir reden nicht mehr drüber.', bis: P.t + 4 }; }
   melden(KRAM_TRAGBAR[o.art].toUpperCase() + ' ZURÜCKGESTELLT', 3); speichern(); return true; }
+// 🔴 25.12.2026: Wer etwas aus der Gasse mitnimmt, findet die leere Stelle nicht wieder.
+// kramNah() sucht sie im Umkreis von 1,7 m, und NICHTS im Spiel zeigt sie an. Gemessen an
+// diesem Tag: Andreas und seine Nichte haben sie zu zweit nicht wiedergefunden, das Kind
+// lief eine Stunde mit dem Eimer herum – und blieb solange ein Dieb, weil Zurückstellen
+// der einzige Weg zurück ist. Ein Weg, den man nur gehen kann, wenn man ihn sieht.
+// Darum steht jetzt ein goldener Schein an der Stelle, solange man das Ding trägt.
+var KRAMZEIGER = null;
+function kramGetragen() {
+  var b = (AUFTRAG.beutel || []).filter(function (q) { return q.kram !== undefined; })[0];
+  return b ? KRAM.filter(function (k) { return k.nr === b.kram; })[0] || null : null;
+}
+function kramWegweiser() {
+  var o = (EPOCHE === 1400) ? kramGetragen() : null;
+  if (!o) { if (KRAMZEIGER) KRAMZEIGER.g.visible = false; return; }
+  if (!KRAMZEIGER) {
+    var g = new THREE.Group(), mat = new THREE.MeshBasicMaterial(
+      { color: 0xffd75e, transparent: true, opacity: 0.3, depthTest: false });
+    var s = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 26, 6), mat);
+    s.position.y = 13; s.renderOrder = 998; g.add(s);            // über die Dächer, auch durch Wände
+    var r = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 6, 20), mat);
+    r.rotation.x = Math.PI / 2; r.position.y = 0.1; r.renderOrder = 998; g.add(r);   // der Fleck am Boden
+    szene.add(g); KRAMZEIGER = { g: g, mat: mat, nr: -1 };
+  }
+  if (KRAMZEIGER.nr !== o.nr) {
+    var v = V(o.x, o.y, bodenHoehe(o.x, o.y));
+    KRAMZEIGER.g.position.set(v[0], v[1], v[2]); KRAMZEIGER.nr = o.nr;
+  }
+  KRAMZEIGER.g.visible = Math.hypot(o.x - P.x, o.y - P.y) > 2.2;   // direkt davor stört er nur
+  KRAMZEIGER.mat.opacity = 0.18 + 0.12 * Math.sin(P.t * 2);        // ruhiges Atmen, kein Blinken
+}
+function kramWeit() {
+  var o = kramGetragen(); if (!o) return '';
+  var d = Math.round(Math.hypot(o.x - P.x, o.y - P.y));
+  return d <= 2 ? ' · RECHTSKLICK: ZURÜCKSTELLEN'
+                : ' · SEIN PLATZ: ' + d + ' SCHRITTE, BEIM GOLDENEN SCHEIN';
+}
 function kramHinweis() { if (EPOCHE !== 1400 || AUFTRAG.rede || P.drinnen || P.t < (AUFTRAG.meldungBis || 0) || P.t < (kramHinweis.bis || 0)) return; var o = kramNah(false), z = kramNah(true);
   if (o) { melden('RECHTSKLICK: ' + KRAM_TRAGBAR[o.art].toUpperCase() + ' MITNEHMEN', 2); kramHinweis.bis = P.t + 2.5; }
   else if (z && (AUFTRAG.beutel || []).some(function (b) { return b.kram === z.nr; })) { melden('RECHTSKLICK: ' + KRAM_TRAGBAR[z.art].toUpperCase() + ' ZURÜCKSTELLEN', 2); kramHinweis.bis = P.t + 2.5; } }
@@ -18249,7 +18511,7 @@ function laendeLebenBauen() {
   L.akteure.forEach(function (a) { a.p.gruppe.visible = false; }); LAENDE_LEBEN = L; }
 function laendeLebenWeiter(dt) {
   var L = LAENDE_LEBEN; if (!L) return; var h = stunde(), an = EPOCHE === 1400 && h >= 6 && h < 19, nah = L.akteure.length && Math.hypot(P.x - (L.koch || L.akteure[0].hin && L.akteure[0].hin[0] || [0, 0])[0], P.y - (L.koch || L.akteure[0].hin && L.akteure[0].hin[0] || [0, 0])[1]) < 90;
-  kramHinweis(); laendeHinweis(); L.g.visible = EPOCHE === 1400; if (L.feuer) { L.feuer.visible = an; if (an) L.feuer.scale.set(1, 0.85 + Math.sin(P.t * 9) * 0.1 + Math.sin(P.t * 23) * 0.06, 1); }
+  kramHinweis(); kramWegweiser(); laendeHinweis(); L.g.visible = EPOCHE === 1400; if (L.feuer) { L.feuer.visible = an; if (an) L.feuer.scale.set(1, 0.85 + Math.sin(P.t * 9) * 0.1 + Math.sin(P.t * 23) * 0.06, 1); }
   L.akteure.forEach(function (a) { var pu = a.p, wo = a.ort || (a.x ? [a.x, a.y] : a.hin && a.hin[0]); pu.gruppe.visible = an && !!wo && Math.hypot(P.x - wo[0], P.y - wo[1]) < 90 && !(a.art === 'imke' && (AUFTRAG.verheiratet && AUFTRAG.frau === 'IMKE' || AUFTRAG.mutter === 'IMKE') && kammerGemietet()); if (!pu.gruppe.visible) return; dt = Math.min(0.05, dt); a.t += dt; var art = 'stehen', tempo = 0, x = a.x, y = a.y, blick = null;   // sichtbar je nach eigenem Abstand   // 12.10.: wohnt sie bei dir, ist sie nicht an der Hütte
     function gehe(pfad, v) { var rest = v * dt; while (rest > 0 && a.i < pfad.length - 1) { var q = pfad[a.i + 1], dx = q[0] - a.x, dy = q[1] - a.y, d = Math.hypot(dx, dy); if (d <= rest) { a.x = q[0]; a.y = q[1]; a.i++; rest -= d; } else { a.x += dx / d * rest; a.y += dy / d * rest; rest = 0; } blick = Math.atan2(dx, dy); } return a.i >= pfad.length - 1; }
     if (a.art === 'traeger') { if (!a.x) { a.x = a.hin[0][0]; a.y = a.hin[0][1]; }
@@ -18918,6 +19180,14 @@ function onkelEinrichten() {
     .sort(function (a, b) { return (a.werkbank ? 1 : 0) - (b.werkbank ? 1 : 0) || Math.hypot(a.heimHaus.cx - WELT.start[0], a.heimHaus.cy - WELT.start[1]) - Math.hypot(b.heimHaus.cx - WELT.start[0], b.heimHaus.cy - WELT.start[1]); });   // ohne eigene Werkbank: er arbeitet an der Mauer
   if (!kand.length) return; var o = kand[0], h = o.heimHaus, t = h.tuer, P2 = h.pts, z0 = h.b + 0.05;
   o.name = KIND.an ? 'ONKEL JÖRG, DER STEINMETZMEISTER' : 'JÖRG, DER STEINMETZMEISTER'; o.onkel = true;
+  var bisher = o.puppe;
+  var joerg = Gliederpuppe.joerg(bisher.groesse, bisher.eigenart);
+  joerg.gruppe.position.copy(bisher.gruppe.position);
+  joerg.gruppe.quaternion.copy(bisher.gruppe.quaternion);
+  joerg.gruppe.visible = bisher.gruppe.visible;
+  szene.remove(bisher.gruppe);
+  szene.add(joerg.gruppe);
+  o.puppe = joerg;
   var sm = TAGESLEUTE.filter(function (q) { return q !== o && /, DER STEINMETZ/.test(q.name || ''); })[0]; if (sm) { sm.name = 'AXEL, DER STEINMETZ · JÖRGS BRUDER'; sm.bruder = true; }   // Andreas: „sein Bruder, der andere Steinmetz, Axel“
   [[/^VEIT, DER TUCHHÄNDLER/, 'TORE, TUCHHÄNDLER AUS GENUA']].forEach(function (q) {   // Andreas' Freunde (und Michael, mit dem er noch ein Hühnchen zu rupfen hat)
     TAGESLEUTE.concat(LEUTE).forEach(function (l) { if (q[0].test(l.name || '')) { l.name = q[1]; if (l.stand) l.stand.name = q[1]; } }); });
@@ -19749,10 +20019,10 @@ function kinderSpielen(dt) {
       if (sp.vsPhase === 'zaehlen') {          // der Sucher steht am Platz, Gesicht zur Seite, und zählt; die anderen laufen weg und ducken sich
         su.spielAnim = 'stehen'; su.spielTempo = 0; su.richtung = Math.PI - Math.atan2(-Math.cos(sp.achse), -Math.sin(sp.achse));
         k.forEach(function (o) { if (o === su || !o.vsZiel) return; var dx = o.vsZiel[0] - o.x, dy = o.vsZiel[1] - o.y, d0 = Math.hypot(dx, dy); if (d0 > 0.3) schritt_(o, dx, dy, 2.6); else { o.spielAnim = 'stehen'; o.spielTempo = 0; } });
-        if (mitSpieler && !sp.vsHinweis && naheMitte < 11 && P.t > (sp.vsHinweisRuhe || 0)) { sp.vsHinweis = true; sp.vsHinweisRuhe = P.t + 120; melden(kindZeile('VERSTECKEN! DER SUCHER ZÄHLT · LAUF WEG UND GEH IN DIE HOCKE', 'VERSTECKEN · LAUF WEG UND DUCK DICH, BEVOR DER SUCHER FERTIG ZÄHLT'), 4); }   // 25.12.: die Einladung höchstens alle zwei Minuten, sonst steht sie bei jeder Runde wieder da
+        if (mitSpieler && !sp.vsHinweis && naheMitte < 11 && P.t > (sp.vsHinweisRuhe || 0)) { sp.vsHinweis = true; sp.vsHinweisRuhe = P.t + 120; melden(kindZeile('VERSTECKEN! DER SUCHER ZÄHLT · LAUF WEG UND GEH IN DIE HOCKE', 'VERSTECKEN · LAUF WEG UND DUCK DICH, BEVOR DER SUCHER FERTIG ZÄHLT'), 4); }
         if (mitSpieler && naheMitte < 14) sp.spielerVersteckt = true;
         if (P.t > sp.vsBis) { sp.vsPhase = 'suchen'; sp.vsBis = P.t + 22;
-          if (naheMitte < 3) sp.spielerVersteckt = false;   // 25.12.: wer beim Auszählen auf dem Platz stehen bleibt, hat sich nicht versteckt und schaut nur zu – sonst schlug er sich beim Umschalten sofort selbst frei: Endlosschleife „Freigeschlagen!“, und die Kinder kamen nie zu einer Runde
+          if (naheMitte < 3) sp.spielerVersteckt = false;                                         // 25.12.: wer beim Auszählen auf dem Platz stehen bleibt, hat sich nicht versteckt und schaut nur zu – sonst schlug er sich beim Umschalten sofort selbst frei: Endlosschleife „Freigeschlagen!“, und die Kinder kamen nie zu einer Runde
           if (sp.spielerVersteckt) melden(kindZeile('ER SUCHT! BLEIB VERSTECKT – ODER LAUF ZUM PLATZ UND SCHLAG DICH FREI', 'DER SUCHER KOMMT · BLEIB UNGESEHEN ODER SCHLAG DICH AM PLATZ FREI'), 4); }
       } else if (sp.vsPhase === 'suchen') {    // der Sucher streift zum nächsten Versteck; gefundene Kinder trödeln zum Platz zurück
         var ziel = null, bd = 1e9; k.forEach(function (o) { if (o === su || o.vsGefunden || !o.vsZiel) return; var d = Math.hypot(o.x - su.x, o.y - su.y); if (d < bd) { bd = d; ziel = o; } });
@@ -20651,7 +20921,7 @@ function hudMalen() {
     var ez2 = einfZiel(); if (ez2) zeile = ez2.text + (ez2.x !== undefined ? '  · ' + Math.round(Math.hypot(ez2.x - P.x, ez2.y - P.y)) + ' M' : '');   // die Ankunft geht vor
     text(zeile, 6, 26, zeile.length > 92 ? 6 : zeile.length > 72 ? 7 : 8, AUFTRAG.stufe >= 4 ? '#9fe39f' : '#f2ecdc', 'left');   // lange Zeilen kleiner – sonst laufen sie ins Datum
     var zl = lebenszielText(); if (zl) text(zl, 6, 37, zl.length > 95 ? 5.5 : 6.5, '#e8c878', 'left');   // 11.10.: das nächste eigene Ziel – wofür man gerade arbeitet
-    if (SPIELER && !INVENTAR && !AUFTRAG.rede) { schnellleiste(W, H); var kd = SPIELER.kleidung[AUFTRAG.kleid], hd = handText(); if (hd) text('IN DER HAND: ' + hd + (STEIN.traegt ? ' · RECHTSKLICK: ABLEGEN' : ''), 6, H - 36, 8, '#ffd75e', 'left'); text((AUFTRAG.nachname ? AUFTRAG.nachname + ' · ' : '') + kd.stand + (AUFTRAG.lehre === 3 ? ' · SCHUSTERMEISTER' + (AUFTRAG.ladenVorrat ? ' · ' + AUFTRAG.ladenVorrat + ' PAAR IM LADEN' : '') : AUFTRAG.lehre === 2 ? ' · SCHUSTERGESELLE' + (AUFTRAG.buergerrecht ? ' · BÜRGER' : '') : AUFTRAG.lehre ? ' · SCHUSTERLEHRLING (' + Math.min(AUFTRAG.lehrePaare || 0, LEHRE_PAARE) + '/' + LEHRE_PAARE + ' PAAR)' : '') + (AUFTRAG.hunger >= SPIELER.hunger.schwach_ab ? ' · SCHWACH VOR HUNGER' : AUFTRAG.hunger >= SPIELER.hunger.hungrig_ab ? ' · HUNGRIG' : '') + ' · I: INVENTAR', 6, H - 22, 8, AUFTRAG.hunger >= SPIELER.hunger.hungrig_ab ? '#ffcf7a' : '#f2ecdc', 'left'); }
+    if (SPIELER && !INVENTAR && !AUFTRAG.rede) { schnellleiste(W, H); var kd = SPIELER.kleidung[AUFTRAG.kleid], hd = handText(); if (hd) text('IN DER HAND: ' + hd + (STEIN.traegt ? ' · RECHTSKLICK: ABLEGEN' : '') + kramWeit(), 6, H - 36, 8, '#ffd75e', 'left'); text((AUFTRAG.nachname ? AUFTRAG.nachname + ' · ' : '') + kd.stand + (AUFTRAG.lehre === 3 ? ' · SCHUSTERMEISTER' + (AUFTRAG.ladenVorrat ? ' · ' + AUFTRAG.ladenVorrat + ' PAAR IM LADEN' : '') : AUFTRAG.lehre === 2 ? ' · SCHUSTERGESELLE' + (AUFTRAG.buergerrecht ? ' · BÜRGER' : '') : AUFTRAG.lehre ? ' · SCHUSTERLEHRLING (' + Math.min(AUFTRAG.lehrePaare || 0, LEHRE_PAARE) + '/' + LEHRE_PAARE + ' PAAR)' : '') + (AUFTRAG.hunger >= SPIELER.hunger.schwach_ab ? ' · SCHWACH VOR HUNGER' : AUFTRAG.hunger >= SPIELER.hunger.hungrig_ab ? ' · HUNGRIG' : '') + ' · I: INVENTAR', 6, H - 22, 8, AUFTRAG.hunger >= SPIELER.hunger.hungrig_ab ? '#ffcf7a' : '#f2ecdc', 'left'); }
     var nah = naechsteePerson(), scn = schatzNah(); if (scn && !AUFTRAG.rede) text('RECHTSKLICK: AUFHEBEN', W / 2, H - 56, 9, '#ffd75e'); else if (nah && !AUFTRAG.rede && !AUFTRAG.wahl && !AUFTRAG.karrenWahl) text('KLICK: MIT ' + dativ(nah.name) + ' REDEN', W / 2, H - 56, 9, '#ffd75e');
     if (AUSDAUER < 99.5) { var ab = Math.round(AUSDAUER / 100 * 60); hud.fillStyle = 'rgba(0,0,0,.5)'; hud.fillRect(W / 2 - 31, H - 76, 62, 5); hud.fillStyle = AUSDAUER < 25 ? '#e0603a' : '#e8d070'; hud.fillRect(W / 2 - 30, H - 75, ab, 3); }   // Ausdauer beim Klettern
     if (!AUFTRAG.rede && !P.versteckt && versteckNah() && (JAGD || AUFTRAG.schmuggel === 1)) text('RECHTSKLICK: IM HEU VERSTECKEN', W / 2, H - 44, 8, '#e8d27a');
@@ -21097,7 +21367,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '979a06af', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'a3e98093', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
@@ -21230,7 +21500,18 @@ Promise.all([laden(BODEN), laden(KATLAS), laden(BATLAS), FATLAS ? laden(FATLAS) 
   if (BF && /[?&]bergfried=(tuer|oben|innen)/.test(Q)) zumBergfried(/[?&]bergfried=(\w+)/.exec(Q)[1], !/[?&]blick=/.test(Q));
   begehbarWaehlen(); stadtbodenUnterBegehbaren();
   weltBauen(b[0], b[1], b[2], b[3]);
-  if (typeof Gliederpuppe !== 'undefined') { PUPPE = Gliederpuppe.bauen({ groesse: 1.75, schema: EPOCHE === 1400 ? 'gewand' : 'holz' }); szene.add(PUPPE.gruppe); }
+  if (typeof Gliederpuppe !== 'undefined') {
+    var kind = spielerIstKind();
+    var figurOptionen = { schema: EPOCHE === 1400 ? 'gewand' : 'holz', spieler: EPOCHE === 1400 };
+    if (kind) {
+      figurOptionen.alter = 8;
+      figurOptionen.maedchen = KIND.maedchen;
+      figurOptionen.junge = !KIND.maedchen;
+    }
+    else figurOptionen.groesse = 1.75;
+    PUPPE = Gliederpuppe.bauen(figurOptionen);
+    szene.add(PUPPE.gruppe);
+  }
   weltLaden('uhr'); stadtStarten();
   brunnenBauen(); gaertenBauen(); grasBauen(b[0]); torwegeBauen(); torbauBauen(); kramBauen(); schornsteineBauen(); kramWegLaden(); kirchhofBauen(); berufeDraussenBauen(); holzBauen(); steinBauen(); kleiderFarben(); leuteAufstellen(); brunnenVerteilen(); schultheissenAufstellen(); faehreBauen(); versteckeBauen(); weltLaden('ort'); einfStarten(); gangBauen(); kammerLaden();
   groesse(); if (/[?&]himmel=echt/.test(Q)) himmelEcht(true); requestAnimationFrame(schleife);
