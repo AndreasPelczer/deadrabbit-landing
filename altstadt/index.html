@@ -14863,7 +14863,7 @@ function rumtreiberWelt() {
     haeuser: HAEUSER.map(function (h, i) { h.__rt = i; return { p: h.pts.map(function (q) { return [r(q[0]), r(q[1])]; }), a: h.art, n: h.n || '', b: h.beruf || '', z: h.zweck || '', s: h.anzeige || '' }; }),
     mauern: MAUERN.filter(function (m) { return !m.kern; }).map(function (m) { return [r(m.a[0]), r(m.a[1]), r(m.b[0]), r(m.b[1])]; }),
     tore: (WELT.tore || []).map(function (t) { return [r(t[0]), r(t[1])]; }),
-    orte: (window.TAGESABLAUF && TAGESABLAUF.orte) || {},
+    ortnamen: (window.TAGESABLAUF && TAGESABLAUF.orte) || {},   // 25.12.: hiess 'orte' wie die Ortsliste zwei Zeilen tiefer - im selben Objekt gewinnt der letzte, darum stand auf der Karte 'Gerade: bett' statt 'zu Hause, schlaeft'
     leute: LEUTE.map(function (l) { return { n: l.name || '', a: l.rolle || l.art || '', h: l.heimHaus && l.heimHaus.__rt !== undefined ? l.heimHaus.__rt : -1 }; }), orte: rumtreiberOrte() };
 }
 function rumtreiberOrte() {                       // 11.10.: Arbeitsplätze und Läden als Zeichen auf der Karte – damit man den Grind findet
@@ -14880,6 +14880,15 @@ function rumtreiberOrte() {                       // 11.10.: Arbeitsplätze und 
   var lh = typeof lehrHaus === 'function' && AUFTRAG.lehre && AUFTRAG.lehre < 3 ? lehrHaus() : null; if (lh) mit(lh.cx, lh.cy, 'Schusterei', AUFTRAG.lehre === 1 ? 'dein Lehrplatz' : 'deine Werkbank · 3 Heller das Paar');
   if (AUFTRAG.lehre >= 2 && !AUFTRAG.buergerrecht) { var vg = LEUTE.concat(TAGESLEUTE).filter(function (q) { return /BURGVOGT/.test(q.name || ''); })[0]; if (vg) mit(vg.x, vg.y, 'Burgvogt', 'Bürgerrecht · 40 Heller'); }
   TAGESLEUTE.forEach(function (l) { var L = verkaeuferListe(l); if (L && l.werkbank) mit(l.werkbank.x, l.werkbank.y, (l.name.split(', DER ')[1] || '').charAt(0) + (l.name.split(', DER ')[1] || '').slice(1).toLowerCase(), L.map(function (a) { return MOEBEL_KATALOG[a] ? MOEBEL_KATALOG[a].n : a; }).join(', '), true); });
+  var kleiderPreise = SPIELER ? SPIELER.kleidung.slice(1, 4).map(function (k) { return k.name + ' ' + k.preis; }).join(' · ') : 'Kleidung';
+  TAGESLEUTE.forEach(function (l) {                // 25.12.: Kleidung ist der halbe Lebensweg, und der Schneider stand auf keiner Karte - die Zeichen oben gibt es nur für Möbelverkäufer
+    var n = l.name || '';
+    if (verkaeuferListe(l)) return;               // hat schon ein Zeichen (Kürschner: Pelzkragen, Pelzmütze)
+    var w = l.werkbank, h = l.heimHaus, x = w ? w.x : h ? h.cx : null, y = w ? w.y : h ? h.cy : null;
+    if (x === null) return;                       // Reisende wie Çetin haben kein Haus in der Stadt
+    if (/SCHNEIDER/.test(n)) mit(x, y, 'Schneider', kleiderPreise, true);
+    else if (/TUCHHÄNDLER/.test(n)) mit(x, y, 'Tuchhändler', 'feines Gewand (nur für Bürger)', true);
+  });
   return o;
 }
 // ---- Das Stadtbuch (11.10., Andreas: „Wertheim Dashboard … Geldfluss, Menschen, Warenfluss“): Taste N, zweites Fenster wie die Karte ----
@@ -21343,7 +21352,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '6f2cf477', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '4aa56b3d', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
