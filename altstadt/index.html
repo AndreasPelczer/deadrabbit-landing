@@ -19747,9 +19747,11 @@ function kinderSpielen(dt) {
       if (sp.vsPhase === 'zaehlen') {          // der Sucher steht am Platz, Gesicht zur Seite, und zählt; die anderen laufen weg und ducken sich
         su.spielAnim = 'stehen'; su.spielTempo = 0; su.richtung = Math.PI - Math.atan2(-Math.cos(sp.achse), -Math.sin(sp.achse));
         k.forEach(function (o) { if (o === su || !o.vsZiel) return; var dx = o.vsZiel[0] - o.x, dy = o.vsZiel[1] - o.y, d0 = Math.hypot(dx, dy); if (d0 > 0.3) schritt_(o, dx, dy, 2.6); else { o.spielAnim = 'stehen'; o.spielTempo = 0; } });
-        if (mitSpieler && !sp.vsHinweis && naheMitte < 11) { sp.vsHinweis = true; melden(kindZeile('VERSTECKEN! DER SUCHER ZÄHLT · LAUF WEG UND GEH IN DIE HOCKE', 'VERSTECKEN · LAUF WEG UND DUCK DICH, BEVOR DER SUCHER FERTIG ZÄHLT'), 4); }
+        if (mitSpieler && !sp.vsHinweis && naheMitte < 11 && P.t > (sp.vsHinweisRuhe || 0)) { sp.vsHinweis = true; sp.vsHinweisRuhe = P.t + 120; melden(kindZeile('VERSTECKEN! DER SUCHER ZÄHLT · LAUF WEG UND GEH IN DIE HOCKE', 'VERSTECKEN · LAUF WEG UND DUCK DICH, BEVOR DER SUCHER FERTIG ZÄHLT'), 4); }   // 25.12.: die Einladung höchstens alle zwei Minuten, sonst steht sie bei jeder Runde wieder da
         if (mitSpieler && naheMitte < 14) sp.spielerVersteckt = true;
-        if (P.t > sp.vsBis) { sp.vsPhase = 'suchen'; sp.vsBis = P.t + 22; if (sp.spielerVersteckt) melden(kindZeile('ER SUCHT! BLEIB VERSTECKT – ODER LAUF ZUM PLATZ UND SCHLAG DICH FREI', 'DER SUCHER KOMMT · BLEIB UNGESEHEN ODER SCHLAG DICH AM PLATZ FREI'), 4); }
+        if (P.t > sp.vsBis) { sp.vsPhase = 'suchen'; sp.vsBis = P.t + 22;
+          if (naheMitte < 3) sp.spielerVersteckt = false;                                         // 25.12.: wer beim Auszählen auf dem Platz stehen bleibt, hat sich nicht versteckt und schaut nur zu – sonst schlug er sich beim Umschalten sofort selbst frei: Endlosschleife „Freigeschlagen!“, und die Kinder kamen nie zu einer Runde
+          if (sp.spielerVersteckt) melden(kindZeile('ER SUCHT! BLEIB VERSTECKT – ODER LAUF ZUM PLATZ UND SCHLAG DICH FREI', 'DER SUCHER KOMMT · BLEIB UNGESEHEN ODER SCHLAG DICH AM PLATZ FREI'), 4); }
       } else if (sp.vsPhase === 'suchen') {    // der Sucher streift zum nächsten Versteck; gefundene Kinder trödeln zum Platz zurück
         var ziel = null, bd = 1e9; k.forEach(function (o) { if (o === su || o.vsGefunden || !o.vsZiel) return; var d = Math.hypot(o.x - su.x, o.y - su.y); if (d < bd) { bd = d; ziel = o; } });
         if (ziel) { var zx = ziel.x - su.x, zy = ziel.y - su.y, zd = Math.hypot(zx, zy); if (zd > 0.9) schritt_(su, zx, zy, 2.4); else { ziel.vsGefunden = true; ziel.spielAnim = 'winken'; } }
@@ -19760,7 +19762,7 @@ function kinderSpielen(dt) {
           if (naheMitte < 1.6 && Math.hypot(su.x - sp.x, su.y - sp.y) > 3) { sp.spielerGefunden = 'frei'; GRUSS = { wer: 'DIE KINDER', text: 'Freigeschlagen!', bis: P.t + 2.5 }; melden('FREIGESCHLAGEN! · DU HAST ES ZUM PLATZ GESCHAFFT', 3); }
           else if (kindSieht()) { sp.spielerGefunden = true; su.richtung = Math.PI - Math.atan2(P.x - su.x, P.y - su.y); GRUSS = { wer: 'DER SUCHER', text: ['Gefunden!', 'Ich seh dich!', 'Da bist du!'][(P.t | 0) % 3], bis: P.t + 2.5 }; melden(kindZeile('GEFUNDEN! · DER SUCHER HAT DICH ENTDECKT', 'GEFUNDEN · DER SUCHER HAT DICH ENTDECKT'), 3); }
         }
-        if (P.t > sp.vsBis || sp.spielerGefunden) {
+        if (P.t > sp.vsBis || sp.spielerGefunden === 'frei') {   // 25.12.: nur das Freischlagen beendet die Runde. Wer entdeckt wird, ist bloß selbst raus – vorher brach das die Runde für alle ab, und die Kinder wurden nie fertig
           if (mitSpieler && sp.spielerVersteckt && !sp.spielerGefunden) melden(kindZeile('ER HAT DICH NICHT GEFUNDEN! · GUT VERSTECKT', 'NICHT GEFUNDEN · GUT VERSTECKT'), 3);
           sp.vsSucher = k[(k.indexOf(su) + 1) % k.length]; sp.vsPhase = 'pause'; sp.vsBis = P.t + 3;
         }
@@ -21080,7 +21082,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '3f1a9d42', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '7c20e8b5', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
