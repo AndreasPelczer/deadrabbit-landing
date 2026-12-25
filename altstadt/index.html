@@ -16098,6 +16098,15 @@ function schildMalen(art, name) {                // 32×32 Pixelbild auf einer H
   else if (art === 'schmied') { g.fillStyle = '#3a3a40'; g.fillRect(7, 22, 18, 5); g.fillRect(12, 27, 8, 6); g.fillRect(4, 22, 4, 3); g.strokeStyle = '#8a6a40'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 18); g.lineTo(27, 8); g.stroke(); g.fillStyle = '#5a5a60'; g.fillRect(22, 5, 8, 5); }   // 11.10.: Amboss und Hammer
   else if (art === 'weber') { g.fillStyle = '#d8ccb0'; g.fillRect(6, 10, 20, 18); g.strokeStyle = '#2a4a8a'; g.lineWidth = 2; for (var k3 = 0; k3 < 5; k3++) { g.beginPath(); g.moveTo(8 + k3 * 4, 10); g.lineTo(8 + k3 * 4, 28); g.stroke(); } g.fillStyle = '#6a4a2a'; g.fillRect(4, 30, 24, 3); }   // Tuch mit Kettfäden
   else if (art === 'schuster') { g.fillStyle = '#4a2e18'; g.fillRect(11, 8, 8, 16); g.fillRect(11, 22, 15, 7); g.fillStyle = '#2a1a10'; g.fillRect(10, 29, 17, 2); }   // Stiefel
+  // 25.12.: die Gewerke ohne Zunftzeichen bekommen eine gemalte Tafel statt eines bunten Musters
+  else if (art === 'wagner') { g.strokeStyle = '#6a4a2a'; g.lineWidth = 3; g.beginPath(); g.arc(16, 19, 10, 0, 6.3); g.stroke(); g.lineWidth = 2; for (var w1 = 0; w1 < 6; w1++) { g.beginPath(); g.moveTo(16, 19); g.lineTo(16 + Math.cos(w1 * 1.047) * 9, 19 + Math.sin(w1 * 1.047) * 9); g.stroke(); } g.fillStyle = '#4a3218'; g.beginPath(); g.arc(16, 19, 3, 0, 6.3); g.fill(); }   // Rad
+  else if (art === 'zimmermann') { g.fillStyle = '#c8b088'; g.fillRect(7, 14, 19, 4); g.fillStyle = '#8a6a40'; g.fillRect(22, 11, 5, 10); g.fillStyle = '#c8b088'; for (var z1 = 0; z1 < 8; z1++) g.fillRect(8 + z1 * 2, 18, 1, 2); g.strokeStyle = '#4a3018'; g.lineWidth = 3; g.beginPath(); g.moveTo(7, 25); g.lineTo(25, 25); g.moveTo(7, 25); g.lineTo(7, 32); g.stroke(); }   // Saege und Winkel
+  else if (art === 'faerber') { ['#9a2a2a', '#2a4a8a', '#3a7a3a'].forEach(function (f, i2) { g.fillStyle = f; g.fillRect(7 + i2 * 7, 10, 5, 19); }); g.strokeStyle = '#d8ccb0'; g.lineWidth = 2; g.beginPath(); g.moveTo(5, 10); g.lineTo(27, 10); g.stroke(); }   // Tuchbahnen an der Leine
+  else if (art === 'drechsler') { g.fillStyle = '#c8a070'; g.beginPath(); g.arc(16, 18, 10, 0, Math.PI); g.fill(); g.strokeStyle = '#4a3018'; g.lineWidth = 2; g.beginPath(); g.arc(16, 18, 10, 0, Math.PI); g.stroke(); g.beginPath(); g.moveTo(5, 18); g.lineTo(27, 18); g.stroke(); g.fillStyle = '#4a3018'; g.fillRect(13, 28, 6, 4); g.fillRect(10, 31, 12, 2); }   // Schuessel auf Fuss
+  else if (art === 'glaser') { g.strokeStyle = '#4a5a60'; g.lineWidth = 2; g.beginPath(); g.arc(16, 19, 11, 0, 6.3); g.stroke(); g.fillStyle = 'rgba(170,205,210,0.75)'; g.beginPath(); g.arc(16, 19, 10, 0, 6.3); g.fill(); g.strokeStyle = '#4a5a60'; g.lineWidth = 1; for (var q1 = -2; q1 <= 2; q1++) { g.beginPath(); g.moveTo(16 + q1 * 5, 8); g.lineTo(16 + q1 * 5 + 7, 30); g.moveTo(16 + q1 * 5, 8); g.lineTo(16 + q1 * 5 - 7, 30); g.stroke(); } }   // Butzenscheibe
+  else if (art === 'steinmetz') { g.strokeStyle = '#4a3018'; g.lineWidth = 3; g.beginPath(); g.moveTo(8, 31); g.lineTo(21, 12); g.stroke(); g.beginPath(); g.moveTo(25, 31); g.lineTo(13, 14); g.stroke(); g.fillStyle = '#5a5a64'; g.fillRect(17, 6, 9, 8); g.fillStyle = '#8a8a96'; g.fillRect(17, 6, 9, 3); g.fillStyle = '#5a5a64'; g.beginPath(); g.moveTo(9, 8); g.lineTo(17, 8); g.lineTo(13, 17); g.closePath(); g.fill(); }   // Hammerkopf und Meissel
+  else if (art === 'korbmacher') { g.fillStyle = '#c8a86a'; g.beginPath(); g.moveTo(8, 16); g.lineTo(24, 16); g.lineTo(21, 30); g.lineTo(11, 30); g.closePath(); g.fill(); g.strokeStyle = '#6a4a20'; g.lineWidth = 1; for (var k4 = 0; k4 < 4; k4++) { g.beginPath(); g.moveTo(9 + k4, 19 + k4 * 3); g.lineTo(23 - k4, 19 + k4 * 3); g.stroke(); } g.strokeStyle = '#4a3018'; g.lineWidth = 2; g.beginPath(); g.arc(16, 15, 7, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(8, 16); g.lineTo(24, 16); g.stroke(); }   // Korb mit Henkel
+  else if (art === 'kuerschner') { g.fillStyle = '#5a3a1e'; g.beginPath(); g.moveTo(16, 7); g.lineTo(21, 12); g.lineTo(28, 10); g.lineTo(25, 19); g.lineTo(28, 30); g.lineTo(19, 27); g.lineTo(13, 27); g.lineTo(4, 30); g.lineTo(7, 19); g.lineTo(4, 10); g.lineTo(11, 12); g.closePath(); g.fill(); g.fillStyle = '#8a6440'; g.beginPath(); g.moveTo(16, 11); g.lineTo(20, 17); g.lineTo(16, 25); g.lineTo(12, 17); g.closePath(); g.fill(); g.fillStyle = '#2a1a10'; g.fillRect(14, 8, 2, 2); g.fillRect(17, 8, 2, 2); }   // ausgespanntes Fell
   var t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t;
 }
 function hausschilderBauen(MITTEL) {
@@ -16117,6 +16126,14 @@ function hausschilderBauen(MITTEL) {
       var tafel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.95, 0.06), [holzS, holzS, holzS, holzS, bild, bild]); tafel.position.set(0.95, -0.55, 0); g.add(tafel); h.schild = tafel; }   // Tafel quer zur Wand: von der Gasse aus beidseitig lesbar
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); MITTEL.add(g); });
 }
+var TAFEL_BERUF = [[/ZIMMERMANN/, 'zimmermann'], [/WAGNER/, 'wagner'], [/FÄRBER/, 'faerber'], [/DRECHSLER/, 'drechsler'], [/GLASER|GLASBLÄSER/, 'glaser'], [/STEINMETZ/, 'steinmetz'], [/KORBMACHER/, 'korbmacher'], [/KÜRSCHNER/, 'kuerschner']];   // 25.12.: Gewerke, fuer die es kein Zunftzeichen gibt - sie bekommen die gemalte Tafel
+function werkstattTafel(beruf) {
+  var art = null; TAFEL_BERUF.forEach(function (q) { if (!art && q[0].test(beruf)) art = q[1]; }); if (!art) return null;
+  var holzS = new THREE.MeshLambertMaterial({ color: 0x6a4a2a }), bild = new THREE.MeshLambertMaterial({ map: schildMalen(art) }), eisen = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
+  var z = new THREE.Group(), tf = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 0.64), [bild, bild, holzS, holzS, holzS, holzS]); tf.position.y = -0.48; z.add(tf);
+  var r1 = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 3, 8), eisen); r1.position.set(0, -0.05, -0.21); z.add(r1); var r2 = r1.clone(); r2.position.z = 0.21; z.add(r2);
+  return z;
+}
 var AUSHAENGER = [], AUSHAENGER_ZEICHEN = { baecker: 'brezel', schuster: 'stiefel', schmied: 'hufeisen', weber: 'weberschiffchen', wirt: 'kranz', metzger: 'ochsenkopf', mueller: 'schild', gerber: 'schild' };   // Codex-Fabriken, sobald es sie gibt
 function auslegerBauen(g, laenge, zeichen, ph) {   // Arm + Zeichen als je EIN verschmolzenes Stück (sonst ~13 Zeichenaufrufe pro Schild); das Zeichen pendelt um den Haken
   var wa = Aushaenger.arm({ laenge: laenge }); wa.rotation.y = Math.PI / 2; g.add(wa); g.updateMatrixWorld(true);
@@ -16128,14 +16145,29 @@ function auslegerBauen(g, laenge, zeichen, ph) {   // Arm + Zeichen als je EIN v
 var MEISTER_ZEICHEN = [[/SCHNEIDER|TUCHSCHERER/, 'schere'], [/LEINEWEBER|WEBER/, 'weberschiffchen'], [/BÖTTCHER/, 'fass'], [/HAFNER/, 'krug'], [/BADER/, 'becken'], [/SEILER/, 'seil'],
   [/SCHLOSSER/, 'schluessel'], [/KRÄMER/, 'kerze'], [/MESSERSCHMIED|SCHMIED/, 'hufeisen'], [/SCHUSTER|SATTLER/, 'stiefel']];
 var AUSHAENGER_GRUPPE = null;
+function werkstattBeschriften() {                // 25.12. (Andreas: „ein Schild mit der Beschreibung der Waren“): lesen konnte um 1400 kaum jemand, darum haengen draussen Zeichen - was es gibt, steht beim Hinsehen ueber dem Haus
+  if (EPOCHE !== 1400) return; var n = 0;
+  TAGESLEUTE.forEach(function (l) {
+    var h = l.heimHaus; if (!h || (h.anzeige && h.anzeige !== 'WOHNHAUS') || l.rolle !== 'buerger' || !l.werkbank) return;   // 'WOHNHAUS' ist der Platzhalter der begehbaren Haeuser - der darf weichen, echte Namen nicht
+    var beruf = ((l.name.split(', DER ')[1] || l.name.split(', DIE ')[1]) || '').split(' ')[0]; if (!beruf) return;
+    var w = typeof werkstattWare === 'function' ? werkstattWare(beruf) : null;
+    h.anzeige = l.name + (w && w.name !== 'Ware' ? ' · ' + w.name.toUpperCase() + ', ' + w.preis + ' HELLER' : ''); n++;
+  });
+  console.log('Werkstattschilder:', n);
+}
+// 25.12.: h.begehbar fiel aus der Ausschlussbedingung unten heraus - 23 von 54 Werkstaetten hingen nie ein Schild hinaus
 function meisterSchilderBauen() {                 // 11.10. (Codex Auftrag 10): auch die Meister in den nicht begehbaren Häusern hängen ihr Zeichen hinaus
   if (!window.Aushaenger || !Aushaenger.arm || AUSHAENGER_GRUPPE) return; AUSHAENGER_GRUPPE = new THREE.Group(); szene.add(AUSHAENGER_GRUPPE); var n = 0;
-  TAGESLEUTE.forEach(function (l) { var h = l.heimHaus; if (l.rolle !== 'buerger' || !l.werkbank || !h || h.schild || h.begehbar) return; var t = h.tuer || hausTuer(h); if (!t || !t.pa || !t.pb) return;
+  TAGESLEUTE.forEach(function (l) { var h = l.heimHaus; if (l.rolle !== 'buerger' || !l.werkbank || !h || h.schild) return; var t = h.tuer || hausTuer(h); if (!t || !t.pa || !t.pb) return;
     var beruf = (l.name.split(', DER ')[1] || '').split(' ')[0], fn = null; MEISTER_ZEICHEN.forEach(function (m) { if (!fn && m[0].test(beruf)) fn = m[1]; });
-    var zc; try { zc = fn ? Aushaenger[fn]({ saat: l.nr }) : Aushaenger.schild({ farbe: [0x4c697b, 0x7a3a2a, 0x3a5a3a, 0x8a6a2a][l.nr % 4], muster: ['kreuz', 'streifen', 'raute'][l.nr % 3] }); } catch (e) { return; }
+    var zc = null, tafel = null;
+    if (fn) { try { zc = Aushaenger[fn]({ saat: l.nr }); } catch (e) { zc = null; } }
+    if (!zc) { try { tafel = werkstattTafel(beruf); } catch (e) { tafel = null; } }   // 25.12.: gemalte Tafel statt buntem Muster, wo es kein Zunftzeichen gibt
+    if (!zc && !tafel) { try { zc = Aushaenger.schild({ farbe: [0x4c697b, 0x7a3a2a, 0x3a5a3a, 0x8a6a2a][l.nr % 4], muster: ['kreuz', 'streifen', 'raute'][l.nr % 3] }); } catch (e) { return; } }
     var halb = Math.hypot(t.pb[0] - t.pa[0], t.pb[1] - t.pa[1]) / 2 + 0.4, x0 = t.mitte[0] + t.e[0] * halb, y0 = t.mitte[1] + t.e[1] * halb, z0 = bodenHoehe(t.mitte[0], t.mitte[1]) + 3.1;
     var g = new THREE.Group(), v = V(x0, y0, z0); g.position.set(v[0], v[1], v[2]); g.rotation.y = Math.atan2(-t.innen[1], -t.innen[0]);
-    zc.rotation.y = Math.PI / 2; zc.scale.setScalar(1.3); var z = new THREE.Group(); z.add(zc); AUSHAENGER_GRUPPE.add(g); h.schild = auslegerBauen(g, 1.1, z, hash(l.nr * 1.3) * 6.28); n++; });
+    var z; if (zc) { zc.rotation.y = Math.PI / 2; zc.scale.setScalar(1.3); z = new THREE.Group(); z.add(zc); } else z = tafel;
+    AUSHAENGER_GRUPPE.add(g); h.schild = auslegerBauen(g, 1.1, z, hash(l.nr * 1.3) * 6.28); n++; });
   console.log('Meisterzeichen:', n); }
 var WAESCHE = [];
 function aushaengerWeiter() {
@@ -21367,7 +21399,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'a3e98093', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '980bd98c', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
@@ -21513,7 +21545,7 @@ Promise.all([laden(BODEN), laden(KATLAS), laden(BATLAS), FATLAS ? laden(FATLAS) 
     szene.add(PUPPE.gruppe);
   }
   weltLaden('uhr'); stadtStarten();
-  brunnenBauen(); gaertenBauen(); grasBauen(b[0]); torwegeBauen(); torbauBauen(); kramBauen(); schornsteineBauen(); kramWegLaden(); kirchhofBauen(); berufeDraussenBauen(); holzBauen(); steinBauen(); kleiderFarben(); leuteAufstellen(); brunnenVerteilen(); schultheissenAufstellen(); faehreBauen(); versteckeBauen(); weltLaden('ort'); einfStarten(); gangBauen(); kammerLaden();
+  brunnenBauen(); gaertenBauen(); grasBauen(b[0]); torwegeBauen(); torbauBauen(); kramBauen(); schornsteineBauen(); kramWegLaden(); kirchhofBauen(); berufeDraussenBauen(); holzBauen(); steinBauen(); kleiderFarben(); leuteAufstellen(); werkstattBeschriften(); brunnenVerteilen(); schultheissenAufstellen(); faehreBauen(); versteckeBauen(); weltLaden('ort'); einfStarten(); gangBauen(); kammerLaden();
   groesse(); if (/[?&]himmel=echt/.test(Q)) himmelEcht(true); requestAnimationFrame(schleife);
 });
 window.__altstadt = function () { return { P: P, frei: frei, gel: gel, HAEUSER: HAEUSER }; };
