@@ -16838,20 +16838,22 @@ var STARTSCHIRM = !/[?&](intro=0|probe=1)/.test(Q) && !(function () { try { retu
     try { sessionStorage.setItem('wzf_gestartet', '1'); } catch (e) {} location.search = '?jahr=1400&auftrag=neu' + (/[?&]probe=1/.test(Q) ? '&probe=1' : '') + (/[?&]stand=meister/.test(Q) ? '&stand=meister' : ''); });
   addEventListener('keydown', function (e) { if (STARTSCHIRM && e.key === 'Enter') { if (document.activeElement && document.activeElement.id === 'kindName') kindStart(); else los(1400); } }); })();
 addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (STARTSCHIRM) return; if (e.metaKey || e.ctrlKey) return; if (k === 'ü' && !e.repeat) { blUmschalten(); return; } if (k === 'r' && !e.repeat && !AUFTRAG.hundWahl && EPOCHE === 1400) { einrichtenUmschalten(); return; } if (BL.an && blTaste(k, e)) return; taste[k] = true; if (e.key.indexOf('Arrow') === 0 || e.key === ' ') e.preventDefault(); if (k === 'm') aktionKarte(); if (KARTE === 2 && (k === '+' || k === '=')) KARTE_ZOOM = Math.min(2, KARTE_ZOOM + 1); if (KARTE === 2 && (k === '-' || k === '_')) KARTE_ZOOM = Math.max(0, KARTE_ZOOM - 1); if (k === 'o') rumtreiberOeffnen(); if (k === 'n') stadtbuchOeffnen(); if (k === 'y') { WEGWEISER.an = !WEGWEISER.an; try { localStorage.setItem(KIND.an ? 'wzf_k_wegweiser' : 'wzf_wegweiser', WEGWEISER.an ? 'an' : 'aus'); } catch (e2) {} melden(WEGWEISER.an ? 'WEGWEISER AN (Y)' : 'WEGWEISER AUS (Y)', 2); } if (k === 't' || k === ',' || k === '.' || k === ';' || k === ':') uhrTaste(k);   // 11.10.: vorher lief uhrGesprungen() bei JEDEM Tastendruck (fehlende Klammern)
-  if (k === 'i') aktionInventar(); if (k === 'tab') { e.preventDefault(); aktionQuestbuch(); } if (k === 'escape' && QUESTBUCH) questbuchAuf(false); if (sprungTaste(k)) { e.preventDefault(); return; } if (SPIELER && EPOCHE === 1400 && /^[1-9]$/.test(k) && !INVENTAR && !KOOP.satz && !e.defaultPrevented) { var ld = leisteDinge(); if (ld[+k - 1]) handSetzen(ld[+k - 1]); }   // 12.10.: 1–9 wählt, was in die Hand kommt (wie Minecraft); Rechtsklick isst
+  if (k === 'i') aktionInventar(); if (k === 'tab') { e.preventDefault(); aktionQuestbuch(); } if (sprungTaste(k)) { e.preventDefault(); return; } if (SPIELER && EPOCHE === 1400 && /^[1-9]$/.test(k) && !INVENTAR && !KOOP.satz && !e.defaultPrevented) { var ld = leisteDinge(); if (ld[+k - 1]) handSetzen(ld[+k - 1]); }   // 12.10.: 1–9 wählt, was in die Hand kommt (wie Minecraft); Rechtsklick isst
   if (k === 'g' && AUFTRAG.karrenWahl) karrenWahlTreffen('schlafen'); else if (k === 'g' && AUFTRAG.wahl) wahlTreffen('nachlass'); else if (k === 'g' && AUFTRAG.zehnt > 0 && SPIELERKARREN && EPOCHE === 1400 && !AUFTRAG.rede && !AUFTRAG.hundWahl && !P.drinnen && !REITEN.auf && !KARRENSCHLAF) { P.aufKarren = true; karrenWahlTreffen('schlafen'); }   // 12.10. (Andreas: „ich wurde nicht gefragt“): G geht die ganze Fahrt über
   if (k === 'enter' && !e.repeat && KOOP.raum) { koopSatzAuf(); return; } if (k === 'escape' && KOOP.satz) { koopSatzZu(); return; }   // 24.10.: Koop-Satzfeld (Enter ist im Spiel sonst frei)
   if (k === 'escape') aktionPause(); if (AUFTRAG.hundWahl && !AUFTRAG.rede) { if (k === 'g') hundWahlTreffen('vergeben'); if (k === 'r') hundWahlTreffen('rache'); } if (k === 'h') himmelEcht(!HIMMEL_ECHT); if (k === 'l') tonAnAus(); if (k === 'k') { STERNBILDER_AN = !STERNBILDER_AN; melden(STERNBILDER_AN ? 'STERNBILDER AN' : 'STERNBILDER AUS', 2); }
   if (k === 'f') aktionFackel();
-  if (k === 'j') STADTBUCH = !STADTBUCH; if (k === 'x' && STADTBUCH && STADT) { STADT.unglueck('missernte'); lieferungenRechnen(); stadtSpeichern(); melden('HAGEL! DAS KORN IST VERDORBEN.', 4); }
+  if (k === 'j') stadtbuchAuf(!STADTBUCH); if (k === 'x' && STADTBUCH && STADT) { STADT.unglueck('missernte'); lieferungenRechnen(); stadtSpeichern(); melden('HAGEL! DAS KORN IST VERDORBEN.', 4); }
   if (k === 'u') zeitmaschine(); if (k === 'v') ANSICHT = ANSICHT === 'ich' ? 'figur' : 'ich'; if (k === ' ' && !e.repeat) aktionSpringen(); if (k === 'g' && STREICH && !AUFTRAG.rede) { streichEntscheiden('weg'); return; } if (k === 'e') { aktionE(); return; } if (k === 'b' && BF) zumBergfried('tuer', true); if (k === 'p') { scharf = !scharf; groesse(); try { localStorage.setItem('wzf_scharf', scharf ? '1' : '0'); } catch (e2) {} melden(scharf ? 'SCHARF' : 'PIXEL-LOOK', 1.5); } if (k === 'z') { EPOCHE = EPOCHE === 1400 ? 2026 : 1400; if (window.__mittel) window.__mittel.visible = EPOCHE === 1400; if (window.__heute) window.__heute.visible = EPOCHE !== 1400; if (window.__aussen) window.__aussen.visible = EPOCHE !== 1400; } });
 addEventListener('keyup', function (e) { taste[e.key.toLowerCase()] = false; if (e.key === 'Meta') tastenLoslassen(); });
 // 24.10. (Auftrag Touch/Controller): die Tasten, die Finger und Controller auch brauchen – eine Funktion je Taste, die Tastatur ruft sie genauso
 function aktionE() { if (STREICH && !AUFTRAG.rede) { streichEntscheiden('ein'); return; } if (haftHandhaben(true)) return; if (!reden() && !strohsack() && !erbHandhaben() && !kammerSchlafen() && !grabHohl() && !kircheSitzen() && !hundAnfassen() && !sammeln() && PUPPE) PUPPE.winkenBis = P.t + 2.5; }
 function aktionSpringen() { if (!flugTaste() && !FLUG.an) springenJetzt(); }
-function aktionInventar() { inventarAuf(!INVENTAR); QUESTBUCH = false; }
-function aktionPause() { if (PAUSE) pauseWeiter(); else if (!document.pointerLockElement && !INVENTAR && performance.now() > PAUSE_RUHE) pauseZeigen(true); }
-function aktionQuestbuch() { if (EPOCHE === 1400) { questbuchAuf(!QUESTBUCH); if (QUESTBUCH && INVENTAR) inventarAuf(false); } }
+function aktionInventar() { inventarAuf(!INVENTAR); }
+// 25.12.: Esc räumt erst die offene Fläche weg und holt das Pausemenü erst, wenn nichts mehr im Weg ist. Vorher machte Esc im Questbuch beides auf einmal.
+function aktionPause() { if (PAUSE) { pauseWeiter(); return; } if (flaecheOffen()) { flaechenZu(null); hudZeiger(); PAUSE_RUHE = performance.now() + 400; return; }   // ein echtes Esc löst auch pointerlockchange aus – dessen Wecker darf das Menü jetzt nicht nachreichen
+  if (!document.pointerLockElement && performance.now() > PAUSE_RUHE) pauseZeigen(true); }
+function aktionQuestbuch() { if (EPOCHE === 1400) questbuchAuf(!QUESTBUCH); }
 function aktionKarte() { KARTE = KARTE === 1 || KARTE === true ? 2 : KARTE ? 0 : 1; karteMaus(); }
 function aktionFackel() { FACKEL.an = !FACKEL.an; melden(FACKEL.an ? 'DU ZÜNDEST DEINE FACKEL AN' : 'FACKEL AUS', 2); }
 function aktionLeiste(schritt) { if (EPOCHE !== 1400 || !SPIELER || INVENTAR || QUESTBUCH) return false; handRad(schritt); return true; }   // wie das Mausrad: nächstes/voriges Ding in die Hand
@@ -20756,7 +20758,7 @@ function questbuchMalen(W, H) { var Q = questListe(), x0 = 40, y0 = 14, bw = 400
   hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(0, 0, W, H); hud.fillStyle = '#e8d9b0'; hud.fillRect(x0, y0, bw, bh); hud.fillStyle = '#5a3a20'; hud.fillRect(x0, y0, bw, 2); hud.fillRect(x0, y0 + bh - 2, bw, 2); hud.fillRect(x0, y0, 2, bh); hud.fillRect(x0 + bw - 2, y0, 2, bh); hud.fillRect(x0 + bw / 2, y0 + 6, 1, bh - 12);
   function t(s, x, y, f, b) { hud.font = (b ? 'bold ' : '') + '8px monospace'; hud.textAlign = 'left'; hud.textBaseline = 'alphabetic'; hud.fillStyle = f || '#3a2a1a'; hud.fillText(s, x, y); }
   var nm = (AUFTRAG.nachname ? 'DAS BUCH DES ' + AUFTRAG.nachname : 'DAS BUCH DES FREMDEN'); t(nm, x0 + 10, y0 + 15, '#7a1c14', true); t('TAB: ZU', x0 + bw - 46, y0 + 15, '#8a6a4a');
-  var y = y0 + 30; t('JETZT', x0 + 10, y, '#7a1c14', true); y += 10; (Q.jetzt.length ? Q.jetzt : ['Nichts Dringendes. Schau dich um.']).forEach(function (z) { umbrechen(z, 30).slice(0, 3).forEach(function (zz) { t(zz, x0 + 12, y); y += 9; }); y += 2; });
+  var y = y0 + 30; t('JETZT', x0 + 10, y, '#7a1c14', true); y += 10; var jz = 0; (Q.jetzt.length ? Q.jetzt : ['Nichts Dringendes. Schau dich um.']).forEach(function (z) { umbrechen(z, 30).forEach(function (zz) { if (jz++ < 8) { t(zz, x0 + 12, y); y += 9; } }); y += 2; });   // 25.12.: vorher drei Zeilen je Eintrag – das schnitt "Finde Jörg … frag die Leute" mitten im Satz ab. Der Kasten ist 244 hoch, acht Zeilen für JETZT passen bequem, und die Schranke zählt jetzt über alle Einträge
   y += 4; t('DEIN WEG', x0 + 10, y, '#7a1c14', true); y += 10; var wl = -1; Q.weg.forEach(function (w, i) { if (w[0]) wl = i; }); Q.weg = Q.weg.filter(function (w, i) { return i >= wl && i <= wl + 2; }); Q.weg.forEach(function (w) { t(w[0] ? '✓' : '·', x0 + 12, y, w[0] ? '#2a6a2a' : '#8a7a6a', true); umbrechen(w[1], 28).slice(0, 2).forEach(function (zz, i) { t(zz, x0 + 22, y + i * 9, w[0] ? '#3a2a1a' : '#8a7a6a'); y += i ? 9 : 0; }); y += 10; });
   var y2 = y0 + 30, x2 = x0 + bw / 2 + 10; t('GESCHICHTEN', x2, y2, '#7a1c14', true); y2 += 11;
   if (!Q.neben.length) { umbrechen('Noch keine. Rede mit den Leuten – in den Kneipen hört man am meisten.', 28).forEach(function (zz) { t(zz, x2 + 2, y2, '#8a7a6a'); y2 += 9; }); }
@@ -20904,13 +20906,22 @@ function schnellleiste(W, H) {                   // 12.10.: wie Minecraft – bi
   if (HAND.zeigBis > P.t) { hud.globalAlpha = Math.min(1, (HAND.zeigBis - P.t) * 2); mcText(handName(wahl), W / 2, y0 - 20, '#fff', 9, 'center'); hud.globalAlpha = 1; }
 }
 var QREG = [];
-function questbuchAuf(an) { QUESTBUCH = an; if (an && document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); hudCv.style.pointerEvents = an || INVENTAR ? 'auto' : 'none'; IMAUS.x = IMAUS.y = -1; }
-function inventarAuf(an) { INVENTAR = an; if (!an) setTimeout(stampfStart, 200); if (an && document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); hudCv.style.pointerEvents = an ? 'auto' : 'none'; IMAUS.x = IMAUS.y = -1; }
+// 25.12.: Inventar, Questbuch, Stadtbuch und große Karte sind Flächen, die das Bild überdecken – es gehört immer nur eine auf den Tisch.
+// Vorher rechnete jede dieser Funktionen den Mauszeiger aus ihrem eigenen Teilwissen aus: inventarAuf kannte die große Karte nicht und
+// machte sie beim Zumachen unklickbar, und keine machte die anderen zu – sieben von neun Tastenfolgen zeichneten zwei Flächen übereinander.
+function flaecheOffen() { return !!INVENTAR || !!QUESTBUCH || !!STADTBUCH || KARTE === 2; }
+function hudZeiger() { hudCv.style.pointerEvents = INVENTAR || QUESTBUCH || KARTE === 2 ? 'auto' : 'none'; IMAUS.x = IMAUS.y = -1; }   // das Stadtbuch liest nur, es braucht den Zeiger nicht
+function flaechenZu(bleibt) { if (bleibt !== 'inventar' && INVENTAR) { INVENTAR = false; setTimeout(stampfStart, 200); }
+  if (bleibt !== 'questbuch') QUESTBUCH = false; if (bleibt !== 'stadtbuch') STADTBUCH = false; if (bleibt !== 'karte' && KARTE === 2) KARTE = 0; }
+function mausFreigeben() { if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
+function questbuchAuf(an) { QUESTBUCH = an; if (an) { flaechenZu('questbuch'); mausFreigeben(); } hudZeiger(); }
+function inventarAuf(an) { INVENTAR = an; if (!an) setTimeout(stampfStart, 200); if (an) { flaechenZu('inventar'); mausFreigeben(); } hudZeiger(); }
+function stadtbuchAuf(an) { STADTBUCH = an; if (an) flaechenZu('stadtbuch'); hudZeiger(); }
 function hudMaus(e) { var r = hudCv.getBoundingClientRect(); IMAUS.x = (e.clientX - r.left) / r.width * PIXEL.b; IMAUS.y = (e.clientY - r.top) / r.height * PIXEL.h; }
 hudCv.addEventListener('mousemove', function (e) { if (INVENTAR || QUESTBUCH || KARTE === 2) hudMaus(e); });
 // 12.10. (Andreas: „ich finde den Weber mal wieder nicht … wieder alle Gassen ablaufen will ich nicht“): auf der großen Karte ein Zeichen anklicken → die Bodenpfeile führen dorthin, um Mauern herum bis zur Tür
 var WAHLZIEL = null, KARTE_POS = [];
-function karteMaus() { var an = KARTE === 2; if (an && document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); hudCv.style.pointerEvents = an || INVENTAR || QUESTBUCH ? 'auto' : 'none'; if (!an) IMAUS.x = IMAUS.y = -1; }
+function karteMaus() { if (KARTE === 2) { flaechenZu('karte'); mausFreigeben(); } hudZeiger(); }
 function karteTreffer() { var best = null, bd = 12; KARTE_POS.forEach(function (pp) { var d = Math.hypot(pp.x - IMAUS.x, pp.y - IMAUS.y); if (d < bd) { bd = d; best = pp; } }); return best; }
 hudCv.addEventListener('click', function (e) { if (KARTE !== 2 || INVENTAR || QUESTBUCH) return; hudMaus(e); var t = karteTreffer(); if (!t) return; var q = t.q;
   if (WAHLZIEL && Math.hypot(WAHLZIEL.x - q.x, WAHLZIEL.y - q.y) < 1) { WAHLZIEL = null; melden('WEGWEISER: WIEDER ZUR AUFGABE.', 3); return; }
@@ -21022,6 +21033,9 @@ function kartenZeichen() {
 function karteMalen(W, H) {
   var gross = KARTE === 2, gr = gross ? Math.min(W - 40, (H || 240) - 40) : 124, gx = gross ? Math.round((W - gr) / 2) : W - 134, gy = gross ? 20 : 22, m = gross ? [480, 260, 140][KARTE_ZOOM] : 260, sk = gr / m;
   hud.save(); hud.fillStyle = '#000'; hud.fillRect(gx - 2, gy - 2, gr + 4, gr + 4); hud.beginPath(); hud.rect(gx, gy, gr, gr); hud.clip();
+  // 25.12. geprüft: wo die große Karte schwarz bleibt, ist die Bodenkarte zu Ende (1869x1326 Bildpunkte). Bei Zoom 1/3 reicht das
+  // 480-Meter-Fenster rund 190 Meter darüber hinaus. Die Leinwand beschneidet Quelle und Ziel von sich aus richtig – selbst
+  // beschneiden ergab Pixel für Pixel dasselbe Bild. Das Schwarz ist also fehlende Karte, kein Zeichenfehler.
   hud.drawImage(bodenBildHud, bu(P.x - m / 2), bv(P.y + m / 2), m * B.px, m * B.px, gx, gy, gr, gr);
   hud.fillStyle = 'rgba(70,52,40,.85)';
   HAEUSER.forEach(function (h) { if (Math.abs(h.cx - P.x) > m * 0.6 || Math.abs(h.cy - P.y) > m * 0.6) return; hud.beginPath(); h.pts.forEach(function (q, i) { var x = gx + gr / 2 + (q[0] - P.x) * sk, y = gy + gr / 2 - (q[1] - P.y) * sk; i ? hud.lineTo(x, y) : hud.moveTo(x, y); }); hud.fill(); });
@@ -21071,7 +21085,7 @@ function pauseZeigen(an) { var d = document.getElementById('pausemenue');
   d.hidden = !an; d.style.display = an ? 'flex' : 'none'; PAUSE = an; if (an) musikLage('menue'); if (an) { speichern(); try { weltSpeichern(); } catch (e) {} tastenLoslassen(); var sb = document.getElementById('pSchlaf'); sb.hidden = !(AUFTRAG.zehnt > 0 && SPIELERKARREN && EPOCHE === 1400); sb.style.display = sb.hidden ? 'none' : 'block'; var nb = document.getElementById('pNeu'); nb.textContent = 'Neues Leben anfangen'; d.scharf = false; } }   // 12.10.: das feste display:flex überstimmte hidden – der Kasten blieb stehen
 // 25.12.: Questbuch, große Karte und Stadtbuch geben den Mausfang selbst frei (questbuchAuf/karteMaus) – dann darf sich das Pausemenü
 // NICHT von selbst darüberlegen. Vorher stand nur das Inventar im Wächter; TAB oder zweimal M holte ungefragt „Neues Leben anfangen“ ins Bild.
-function pauseFlaecheOffen() { return !!INVENTAR || !!QUESTBUCH || !!STADTBUCH || KARTE === 2 || !!MALBRETT; }
+function pauseFlaecheOffen() { return flaecheOffen() || !!MALBRETT; }
 document.addEventListener('pointerlockchange', function () { if (document.pointerLockElement) { if (PAUSE) pauseZeigen(false); return; }
   setTimeout(function () { if (!document.pointerLockElement && !STARTSCHIRM && !pauseFlaecheOffen() && !PAUSE && !AUFTRAG.rede && performance.now() > PAUSE_RUHE) pauseZeigen(true); }, 150); });
 document.addEventListener('pointerlockerror', function () { if (!PAUSE) melden('KLICK INS BILD – DANN GEHT ES WEITER', 4); });   // Safari verweigert den Mausfang gleich nach einem Esc
@@ -21082,7 +21096,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '6cdecb22', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '53821689', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
