@@ -14998,7 +14998,7 @@ var ORT = { breite: WELT.ursprung[0], laenge: WELT.ursprung[1] }, GRAD = Math.PI
 var UHR = { t: Date.now(), raffer: false };
 (function () { var m, d = new Date(UHR.t);
   if ((m = /[?&]datum=(\d{4})-(\d\d)-(\d\d)/.exec(Q))) d.setFullYear(+m[1], +m[2] - 1, +m[3]);
-  if ((m = /[?&]uhr=([\d.]+)/.exec(Q))) { d.setHours(0, 0, 0, 0); d = new Date(d.getTime() + (+m[1]) * 3600e3); }
+  if ((m = /[?&]uhr=([\d.]+)/.exec(Q))) { d.setHours(0, 0, 0, 0); d = new Date(d.getTime() + (+m[1]) * 3600e3); UHR.gestellt = true; }   // 25.12.: gemerkt, damit die Ankunftsszene die Uhr nicht wieder auf 18:40 dreht
   UHR.t = d.getTime(); })();
 function himmelsRichtung(hoehe, az) { return new THREE.Vector3(Math.sin(az) * Math.cos(hoehe), Math.sin(hoehe), -Math.cos(az) * Math.cos(hoehe)); }   // az von Nord über Ost; three: x Ost, y oben, z Süd
 function sternzeit(ms) { var d = (ms - Date.UTC(2000, 0, 1, 12)) / 864e5; return ((280.46061837 + 360.98564736629 * d + ORT.laenge) % 360 + 360) % 360; }   // örtliche Sternzeit in Grad
@@ -16856,7 +16856,7 @@ function aktionPause() { if (PAUSE) { pauseWeiter(); return; } if (flaecheOffen(
 function aktionQuestbuch() { if (EPOCHE === 1400) questbuchAuf(!QUESTBUCH); }
 function aktionKarte() { KARTE = KARTE === 1 || KARTE === true ? 2 : KARTE ? 0 : 1; karteMaus(); }
 function aktionFackel() { FACKEL.an = !FACKEL.an; melden(FACKEL.an ? 'DU ZÜNDEST DEINE FACKEL AN' : 'FACKEL AUS', 2); }
-function aktionLeiste(schritt) { if (EPOCHE !== 1400 || !SPIELER || INVENTAR || QUESTBUCH) return false; handRad(schritt); return true; }   // wie das Mausrad: nächstes/voriges Ding in die Hand
+function aktionLeiste(schritt) { if (EPOCHE !== 1400 || !SPIELER || flaecheOffen()) return false; handRad(schritt); return true; }   // wie das Mausrad: nächstes/voriges Ding in die Hand
 // 11.10. (Andreas: „die Steuerung beginnt zu spinnen … als wären Achsen vertauscht“): hängende Tasten. Das Spiel lässt eine Taste erst
 // beim keyup los – der kommt aber nie, wenn das Fenster währenddessen den Fokus verliert (Cmd+Tab, Mitteilung, das Kartenfenster mit O)
 // oder auf dem Mac Cmd gehalten wird (dann schickt macOS für andere Tasten kein keyup). Dann läuft z. B. A unsichtbar weiter und mischt
@@ -18858,7 +18858,7 @@ function einfStarten() {
     var d = Math.hypot(t[0] - sh.x, t[1] - sh.y); if (!best || d < best.d) best = { d: d, t: t, x: x, y: y, ux: ux, uy: uy }; });
   if (!best) { AUFTRAG.einf = 9; return; }
   P.x = best.x; P.y = best.y; P.bodenZ = undefined; P.blick = Math.atan2(best.ux, best.uy); P.nick = 0;
-  var d0 = new Date(UHR.t); if (KIND.an) d0.setHours(10, 0, 0, 0); else d0.setHours(18, 40, 0, 0); UHR.t = d0.getTime(); if (typeof HUNGERUHR !== 'undefined') HUNGERUHR = UHR.t;   // man kommt am Abend an
+  var d0 = new Date(UHR.t); if (!UHR.gestellt) { if (KIND.an) d0.setHours(10, 0, 0, 0); else d0.setHours(18, 40, 0, 0); UHR.t = d0.getTime(); } if (typeof HUNGERUHR !== 'undefined') HUNGERUHR = UHR.t;   // man kommt am Abend an
   AUFTRAG.onkelGezeigt = true; AUFTRAG.hunger = Math.max(AUFTRAG.hunger, 35); AUSDAUER = 40; speichern();
   // der Fuhrmann steht neben dir, der Karren hinter ihm zum Tor hin
   var qx = -best.uy, qy = best.ux, fx = best.x + qx * 1.6, fy = best.y + qy * 1.6;
@@ -20626,13 +20626,13 @@ function text(t, x, y, gr, farbe, ausr) { t = buchsatz(t); hud.font = (gr * 1.3)
 var bodenBildHud = null;
 // 15.10. (Andreas: „es fehlt dieses Kreuz, damit ich weiß, was ich ansehe“): kleines Fadenkreuz in der Bildmitte. Golden, wenn es auf ein Stück zielt, das man aufheben kann.
 function fadenkreuz(W, H) {
-  if (PAUSE || INVENTAR || QUESTBUCH || KARTE === 2 || MALBRETT || STARTSCHIRM || AUFTRAG.rede || PLATZ) return;
+  if (PAUSE || flaecheOffen() || MALBRETT || STARTSCHIRM || AUFTRAG.rede || PLATZ) return;   // 25.12.: das Stadtbuch fehlte hier
   var x = Math.round(W / 2), y = Math.round(H / 2), gold = !!(ZIELSTUECK && ZIELSTUECK.e);
   hud.fillStyle = 'rgba(0,0,0,.55)'; hud.fillRect(x - 6, y - 1, 13, 3); hud.fillRect(x - 1, y - 6, 3, 13);
   hud.fillStyle = gold ? '#ffd75e' : 'rgba(255,255,255,.9)'; hud.fillRect(x - 5, y, 4, 1); hud.fillRect(x + 2, y, 4, 1); hud.fillRect(x, y - 5, 1, 4); hud.fillRect(x, y + 2, 1, 4); hud.fillRect(x, y, 1, 1); }
 function hudMalen() {
   var W = PIXEL.b, H = PIXEL.h; hud.setTransform(HUD_SKALA, 0, 0, HUD_SKALA, 0, 0); hud.imageSmoothingEnabled = false; hud.clearRect(0, 0, W, H);   // Pixelbilder bleiben Pixel, Schrift wird scharf
-  fadenkreuz(W, H); if (EPOCHE === 1400 && !INVENTAR && !QUESTBUCH && KARTE !== 2) try { zuhauseMalen(W, H); streichMalen(W, H); } catch (e) {}
+  fadenkreuz(W, H); if (EPOCHE === 1400 && !flaecheOffen()) try { zuhauseMalen(W, H); streichMalen(W, H); } catch (e) {}
   if (P.drinnen) text(P.drinnen.anzeige, W / 2, 40, 11, '#ffd75e');
   else if (BLICKNAME) { hud.globalAlpha = Math.min(1, (P.t - NAMEZEIT) * 3); text(BLICKNAME.toUpperCase(), W / 2, 47, 10, '#ffd75e'); hud.globalAlpha = 1; }   // 11.10.: unter Auftrag und Ziel, nicht mehr darüber
   text(Math.round(gel(P.x, P.y)) + ' M Ü. NN', 6, H - 8, 9, '#f2ecdc', 'left');
@@ -20944,7 +20944,8 @@ function schatzNah() { for (var i = 0; i < SCHAETZE.length; i++) { var s = SCHAE
 function schaetzeZeigen() { SCHAETZE.forEach(function (s) { s.m.visible = EPOCHE === 1400 && !s.weg; if (s.m.visible) { s.m.rotation.y = P.t * 2; s.m.material.emissiveIntensity = 0.4 + 0.4 * Math.sin(P.t * 4); } }); }
 function stadtbuchMalen(W, H) {               // J: Preise, Haushalte, Chronik – Zustand statt Diskussion
   var z = STADT.zustand(), x0 = 16, y0 = 34;
-  hud.fillStyle = 'rgba(20,16,10,.9)'; hud.fillRect(x0 - 6, y0 - 12, W - 2 * x0 + 12, H - y0 - 18); hud.strokeStyle = 'rgba(255,215,94,.6)'; hud.strokeRect(x0 - 5.5, y0 - 11.5, W - 2 * x0 + 11, H - y0 - 19);
+  // 25.12.: war zu 90% deckend – Fadenkreuz, Auftragszeile und Handleiste schienen mitten durch die Tabelle
+  hud.fillStyle = '#14100a'; hud.fillRect(x0 - 6, y0 - 12, W - 2 * x0 + 12, H - y0 - 18); hud.strokeStyle = 'rgba(255,215,94,.6)'; hud.strokeRect(x0 - 5.5, y0 - 11.5, W - 2 * x0 + 11, H - y0 - 19);
   var d = new Date(himmelsZeit()); text('STADTBUCH · ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + ' · TAG ' + z.tag, x0, y0, 9, '#ffd75e', 'left');
   hud.font = '7px monospace'; hud.textAlign = 'left'; hud.fillStyle = '#f2ecdc';
   var pr = ['brot', 'getreide', 'mehl', 'bier', 'fleisch', 'leder'].map(function (g) { return STADTKATALOG.gueter[g].name + ' ' + z.preise[g].toFixed(1); }).join('  ');
@@ -21096,7 +21097,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '53821689', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '979a06af', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
