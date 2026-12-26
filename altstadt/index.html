@@ -8913,7 +8913,143 @@ function johanniskraut(){
     }
   });
 }
-return {aehrenminze:aehrenminze,liebstoeckel:liebstoeckel,bohnenkraut:bohnenkraut,schnittlauch:schnittlauch,petersilie:petersilie,gartensalbei:gartensalbei,kuemmel:kuemmel,dill:dill,kamille:kamille,schafgarbe:schafgarbe,johanniskraut:johanniskraut,fliegenpilz:fliegenpilz,steinpilz:steinpilz,pfifferlinge:pfifferlinge,brombeerstrauch:brombeerstrauch,haselstrauch:haselstrauch,kraeuterbuschel:kraeuterbuschel};}());
+function breitlauch(){
+  return kraeuterModell('Breitlauch',function(teile){
+    var farbe=new THREE.Color(),gruen=new THREE.Color();
+    var ringe=[[.019,0],[.024,.033],[.022,.127],[.020,.209],[.017,.252]];
+    function schaftpunkt(ring,w){
+      return new THREE.Vector3(Math.cos(w)*ring[0],ring[1],Math.sin(w)*ring[0]*.91);
+    }
+    for(var i=1;i<ringe.length;i++){
+      for(var j=0;j<20;j++){
+        var w=j*Math.PI/10,w2=(j+1)*Math.PI/10;
+        var a=schaftpunkt(ringe[i-1],w),b=schaftpunkt(ringe[i-1],w2);
+        var c=schaftpunkt(ringe[i],w),d=schaftpunkt(ringe[i],w2);
+        var f=farbe.setHex(i<3?0xe9e5cd:0xbdcd95).lerp(gruen.setHex(i<3?0xcfcbb4:0x91ab71),.35+.25*Math.cos(w*6)).getHex();
+        teile.dreieck(a,b,c,f);
+        teile.dreieck(b,d,c,f);
+      }
+    }
+    var blaetter=[
+      [-1,.247,.51,.245,.052,-.030], [1,.258,.55,.213,.055,.021],
+      [-1,.275,.62,.176,.058,.035], [1,.283,.65,.153,.045,-.029],
+      [-1,.285,.69,.109,.042,-.021], [1,.293,.71,.078,.037,.040],
+      [-1,.291,.66,.059,.034,.057], [1,.3,.60,.111,.040,-.051]
+    ];
+    blaetter.forEach(function(blatt,i){
+      function punkt(t,quer){
+        var breite=blatt[4]*(.53+.47*Math.sin(Math.PI*t*.83))*Math.pow(1-t,.55);
+        var x=blatt[0]*(.011+blatt[3]*Math.pow(t,1.73));
+        var y=blatt[1]+(blatt[2]-blatt[1])*Math.sin(t*1.72)-.055*Math.pow(t,5)*(i<3?1:.22);
+        var z=blatt[5]*t+.005*Math.sin(t*5+i)*t;
+        return new THREE.Vector3(x+quer*breite*.27,y-Math.abs(quer)*breite*.27,z+quer*breite*.86);
+      }
+      var quer=[-1,-.54,0,.54,1];
+      for(var j=1;j<=16;j++){
+        var t=j/16,u=(j-1)/16;
+        for(var k=1;k<quer.length;k++){
+          var links=quer[k-1],rechts=quer[k];
+          var f=farbe.setHex(i%2?0x527f63:0x466e54)
+            .lerp(gruen.setHex(j<=4?0xa9bd83:0x759c80),.20+.11*(k%2)+Math.max(0,.52-t)*.65).getHex();
+          teile.dreieck(punkt(u,links),punkt(u,rechts),punkt(t,links),f);
+          if(j<16)teile.dreieck(punkt(u,rechts),punkt(t,rechts),punkt(t,links),f);
+        }
+      }
+    });
+  });
+}
+function hauswurz(){
+  return kraeuterModell('Dach-Hauswurz',function(teile){
+    var farbe=new THREE.Color(),spitzenfarbe=new THREE.Color(0x814453);
+    function rosette(x,z,g,phase){
+      var kranz=[{zahl:14,l:.133,w:.034,h:.023,f:0x53744c},
+        {zahl:12,l:.106,w:.032,h:.048,f:0x638756},
+        {zahl:10,l:.081,w:.026,h:.069,f:0x73995f},
+        {zahl:8,l:.054,w:.019,h:.085,f:0x80a56b},
+        {zahl:5,l:.031,w:.013,h:.089,f:0x8cad72}];
+      kranz.forEach(function(r,i){
+        for(var j=0;j<r.zahl;j++){
+          var w=phase+j*Math.PI*2/r.zahl+i*.28,s=Math.sin(w),c=Math.cos(w);
+          var laenge=r.l*(.92+.10*Math.sin(j*6.37+i));
+          function punkt(t,quer,oben){
+            var breite=r.w*Math.pow(Math.sin(Math.PI*t),.78)*(1.08-.33*t);
+            var radius=.009+laenge*t,q=quer*breite;
+            var y=.006+i*.007+r.h*t*t+.004*Math.sin(Math.PI*t);
+            var dicke=(oben?1:-.7)*.010*Math.sin(Math.PI*t)*(1-quer*quer);
+            return new THREE.Vector3(x+g*(c*radius-s*q),g*(y+dicke),z+g*(s*radius+c*q));
+          }
+          for(var k=1;k<=8;k++){
+            var u=(k-1)/8,t=k/8;
+            var tint=Math.max(0,(t-.66)/.34)*(.68+.25*Math.sin(j*2.7+phase));
+            [-1,0].forEach(function(quer,seite){
+              var rand=quer+1;
+              [true,false].forEach(function(oben){
+                var a=punkt(u,quer,oben),b=punkt(u,rand,oben),c=punkt(t,quer,oben),d=punkt(t,rand,oben);
+                var f=farbe.setHex(r.f).multiplyScalar(oben?(seite===0?.94:1.04):.73).lerp(spitzenfarbe,tint).getHex();
+                if(k>1)teile.dreieck(a,b,c,f);
+                if(k<8)teile.dreieck(b,d,c,f);
+              });
+            });
+          }
+        }
+      });
+    }
+    rosette(-.031,-.018,1,.6);
+    rosette(.119,.077,.58,2.1);
+    rosette(-.111,.108,.41,3.8);
+  });
+}
+function eberraute(){
+  return kraeuterModell('Eberraute',function(teile){
+    function punkt(p,w,r,y){
+      return p.clone().add(new THREE.Vector3(Math.cos(w)*r,y,Math.sin(w)*r));
+    }
+    function zipfel(basis,w,l,f){
+      var mitte=punkt(basis,w,l*.48,l*.26);
+      var ende=punkt(basis,w,l,l*.38);
+      var links=punkt(mitte,w+Math.PI/2,.00155,-.00065);
+      var rechts=punkt(mitte,w-Math.PI/2,.00145,-.00050);
+      teile.dreieck(basis,links,ende,f);
+      teile.dreieck(basis,ende,rechts,0x899f81);
+    }
+    function laub(ansatz,w,l){
+      var ende=punkt(ansatz,w,l,l*.40);
+      teile.dreieck(punkt(ansatz,w+Math.PI/2,.00085,0),punkt(ansatz,w-Math.PI/2,.00085,0),ende,0x849975);
+      for(var j=1;j<=5;j++){
+        var gabel=ansatz.clone().lerp(ende,j/6),r=l*(.36-j*.035);
+        [-1,1].forEach(function(seite){
+          var richtung=w+seite*.88;
+          var spitze=punkt(gabel,richtung,r,r*.44);
+          teile.dreieck(punkt(gabel,richtung+Math.PI/2,.00062,0),punkt(gabel,richtung-Math.PI/2,.00062,0),spitze,0x839979);
+          for(var k=1;k<=3;k++){
+            var beugung=(k%2?seite:-seite)*.63;
+            var basis=gabel.clone().lerp(spitze,k/4);
+            zipfel(basis,richtung+beugung,r*(.66-.099*k),seite>0?0x789271:0x9cad8c);
+          }
+          zipfel(spitze,richtung,r*.33,0x94a98a);
+        });
+      }
+      zipfel(ende,w,l*.19,0xaab99b);
+    }
+    for(var i=0;i<8;i++){
+      var w=.4+i*2.39996,h=.58-.045*(i%4),weite=.09+.028*(i%5);
+      var fuss=punkt(new THREE.Vector3(),w,.014,0);
+      var ast=punkt(fuss,w,weite*.48,h*.42),spitze=punkt(fuss,w,weite,h);
+      teile.stiel(fuss,ast,.0048-i*.00022,0x786e52);
+      teile.stiel(ast,spitze,.0031-i*.00014,0x8c9870);
+      for(var j=1;j<=7;j++){
+        var basis=ast.clone().lerp(spitze,j/8),richtung=w+j*2.39996;
+        var l=.113-j*.009;
+        var seitentrieb=punkt(basis,richtung,l*.66,l*.47);
+        teile.stiel(basis,seitentrieb,.00145,0x82926a);
+        laub(basis,richtung+.89,l*.82);
+        laub(basis.clone().lerp(seitentrieb,.54),richtung-.68,l*.79);
+        laub(seitentrieb,richtung+.25,l*.69);
+      }
+    }
+  });
+}
+return {aehrenminze:aehrenminze,liebstoeckel:liebstoeckel,bohnenkraut:bohnenkraut,schnittlauch:schnittlauch,petersilie:petersilie,gartensalbei:gartensalbei,kuemmel:kuemmel,dill:dill,kamille:kamille,schafgarbe:schafgarbe,johanniskraut:johanniskraut,fliegenpilz:fliegenpilz,steinpilz:steinpilz,pfifferlinge:pfifferlinge,brombeerstrauch:brombeerstrauch,haselstrauch:haselstrauch,kraeuterbuschel:kraeuterbuschel,breitlauch:breitlauch,hauswurz:hauswurz,eberraute:eberraute};}());
 if(typeof module!=='undefined'&&module.exports)module.exports=Sammeln;
 
 /* Der Hofhund: struppiger mittelgroßer Mischling als Hauptfigur.
@@ -21457,6 +21593,14 @@ function rumtreiberWelt() {
     haeuser: HAEUSER.map(function (h, i) { h.__rt = i; return { p: h.pts.map(function (q) { return [r(q[0]), r(q[1])]; }), a: h.art, n: h.n || '', b: h.beruf || '', z: h.zweck || '', s: h.anzeige || '' }; }),
     mauern: MAUERN.filter(function (m) { return !m.kern; }).map(function (m) { return [r(m.a[0]), r(m.a[1]), r(m.b[0]), r(m.b[1])]; }),
     tore: (WELT.tore || []).map(function (t) { return [r(t[0]), r(t[1])]; }),
+    // 26.12.2026 (Andreas: "da fehlt so ziemlich alles um sich wirklich zurechtzufinden"):
+    // Die Karte zeigte nur Haeuser und Mauern - die Stadt schwebte im Nichts. Main und
+    // Tauber, die Gassen und die Bruecken lagen die ganze Zeit da und wurden nie geschickt.
+    ufer: (WELT.ufer || []).map(function (u) { return u.map(function (q) { return [r(q[0]), r(q[1])]; }); }),
+    bruecken: (WELT.bruecken || []).map(function (b) { return { n: b.n || '', p: (b.p || []).map(function (q) { return [r(q[0]), r(q[1])]; }) }; }),
+    gassen: (window.GASSEN || []).filter(function (g) { return g.alt && g.p && g.p.length > 1; })   // nur was es 1400 schon gab (98 von 193)
+      .map(function (g) { return { n: g.n || '', p: g.p.map(function (q) { return [r(q[0]), r(q[1])]; }) }; }),
+    brunnen: (window.BRUNNEN || []).filter(function (b) { return !b.burg; }).map(function (b) { return { n: b.name || 'Brunnen', x: r(b.x), y: r(b.y) }; }),
     ortnamen: (window.TAGESABLAUF && TAGESABLAUF.orte) || {},   // 25.12.: hiess 'orte' wie die Ortsliste zwei Zeilen tiefer - im selben Objekt gewinnt der letzte, darum stand auf der Karte 'Gerade: bett' statt 'zu Hause, schlaeft'
     leute: LEUTE.map(function (l) { return { n: l.name || '', a: l.rolle || l.art || '', h: l.heimHaus && l.heimHaus.__rt !== undefined ? l.heimHaus.__rt : -1 }; }), orte: rumtreiberOrte() };
 }
@@ -22647,16 +22791,45 @@ function baumSatzBlock(liste, reich, huelle) {
   return [mS, mB, mK];
 }
 // ---- Kleingärten (08.10., Andreas: „die kleinen Rosengärten und Gemüsefelder innerhalb der Stadtmauer“) ----
-var GARTENGRUPPE = null;
+var GARTENGRUPPE = null, GARTENFUNDE = [];
 function gaertenBauen() {
   if (!GAERTEN) return; GARTENGRUPPE = new THREE.Group(); szene.add(GARTENGRUPPE);
   var monat = new Date(himmelsZeit()).getMonth(), winter = monat === 11 || monat <= 1, C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3();
   var teile = { erde: [], kohl: [], blatt: [], stange: [], busch: [], bluete: [], pfosten: [], zaun: [] };
   function dazu(art, x, y, z, sx, sy, sz, dreh, farbe) { teile[art].push([x, y, z, sx, sy, sz, dreh || 0, farbe]); }
   var obstBaeume = [];
-  GAERTEN.gaerten.forEach(function (g, gi) {
+  var pflanzplan = {};
+  if (window.Sammeln) {
+    [{ beet: 'gemuese', slot: 0, id: 'lauch', bauen: Sammeln.breitlauch },
+      { beet: 'kraeuter', slot: 0, id: 'hauswurz', bauen: Sammeln.hauswurz },
+      { beet: 'kraeuter', slot: 2, id: 'eberraute', bauen: Sammeln.eberraute }].forEach(function (eintrag) {
+      var pf = eintrag.bauen && krautVon(eintrag.id);
+      if (!pf) return;
+      var fundart = 'garten_' + pf.id;
+      FUNDART[fundart] = { name: pf.name, kraut: pf.id };
+      pflanzplan[eintrag.beet + ':' + eintrag.slot] = { art: fundart, bauen: eintrag.bauen };
+    });
+  }
+  var ernten = AUFTRAG.kraeuter && AUFTRAG.kraeuter.gartenErnte;
+  GAERTEN.gaerten.forEach(function (g) {
+    var gesetzt = {};
     g.zellen.forEach(function (c, k) { var x = c[0], y = c[1], z = bodenHoehe(x, y), r = hash(x * 3.1 + y * 1.7), reihe = Math.round(y) % 4;
       if (g.art === 'gemuese' || g.art === 'kraeuter') dazu('erde', x, y, z + 0.03, 0.92, 0.08, 0.92, 0, (Math.round(x) + Math.round(y)) % 2 ? 0x5a3e26 : 0x6a4a2e);
+      var sorte = pflanzplan[g.art + ':' + (k % 5)];
+      if (sorte && (gesetzt[sorte.art] || 0) < 3 && frei(x, y) && !wasser(x, y)) {
+        var pflanze = sorte.bauen(), id = x + ',' + y;
+        var leerBis = ernten && ernten[id] || 0;
+        pflanze.position.fromArray(V(x, y, z + 0.07));
+        pflanze.rotation.y = r * 6;
+        pflanze.scale.setScalar(0.87 + r * 0.16);
+        pflanze.visible = leerBis <= UHR.t;
+        GARTENGRUPPE.add(pflanze);
+        var fund = { art: sorte.art, x: x, y: y, m: pflanze, gartenId: id, leerBis: leerBis };
+        FUNDE.push(fund);
+        GARTENFUNDE.push(fund);
+        gesetzt[sorte.art] = (gesetzt[sorte.art] || 0) + 1;
+        return;
+      }
       if (winter && g.art !== 'gemuese') return;
       if (g.art === 'gemuese') {
         if (reihe === 0) dazu('kohl', x, y, z + 0.28, 0.32, 0.26, 0.32, r * 6, 0x5a8a5a);                                  // Kohl
@@ -24051,7 +24224,11 @@ function grasZeigen() {                           // nur Kacheln in der Nähe �
   var an = EPOCHE === 1400, r = 70 + GRAS_KACHEL * 0.71;
   for (var i = 0; i < GRAS.length; i++) { var k = GRAS[i]; k.g.visible = an && Math.abs(k.x - P.x) < r && Math.abs(k.y - P.y) < r && Math.hypot(k.x - P.x, k.y - P.y) < r; }
 }
-function gaertenZeigen() { if (GARTENGRUPPE) GARTENGRUPPE.visible = EPOCHE === 1400; KRAMGRUPPE.visible = EPOCHE === 1400; }
+function gaertenZeigen() {
+  if (GARTENGRUPPE) GARTENGRUPPE.visible = EPOCHE === 1400;
+  KRAMGRUPPE.visible = EPOCHE === 1400;
+  if (EPOCHE === 1400) GARTENFUNDE.forEach(function (f) { f.m.visible = f.leerBis <= UHR.t; });
+}
 function brunnenZeigen() { if (BRUNNEN) BRUNNEN.forEach(function (b) { if (b.gAlt) { b.gAlt.visible = EPOCHE === 1400; b.gNeu.visible = EPOCHE !== 1400; } }); }
 function leuteAufstellen() {                    // Schiffer hinter dem Maintor, Pfarrer am Portal der Stiftskirche, Marktmann am Marktplatz, Wachen an den Toren
   if (typeof Gliederpuppe === 'undefined') return;
@@ -24821,7 +24998,7 @@ function pilzeBauen() {
 }
 function sammeln(nurBeet) {                     // E/Klick: Beetkräuter einstecken, Wildfunde wie bisher direkt essen
   if (EPOCHE !== 1400) return false; var best = null, bd = 1.6;
-  FUNDE.forEach(function (f) { if (f.weg || (nurBeet && !BEETKRAEUTER[f.art])) return; var d = Math.hypot(f.x - P.x, f.y - P.y); if (d < bd) { bd = d; best = f; } });
+  FUNDE.forEach(function (f) { if (f.weg || (nurBeet && !BEETKRAEUTER[f.art]) || (f.gartenId && f.leerBis > UHR.t)) return;   /* 26.12.: Codex' Gartenpflanzen wachsen nach - solange leer, nicht anbieten */ var d = Math.hypot(f.x - P.x, f.y - P.y); if (d < bd) { bd = d; best = f; } });
   if (!best) return false;
   if (BEETKRAEUTER[best.art]) {                  // Beetkräuter gehen durch die Kräuterkunde: Tasche, Stufen, Buch
     if (!kraeuterStand().kennt[best.art]) { melden('DAS IST DAS BEET VON ' + schwesterName() + ' · FRAG SIE ERST, WAS DA WÄCHST', 5); return true; }
@@ -24885,6 +25062,10 @@ function kraeuterPfluecken(f, a) {
   f.leerBis = UHR.t + 20 * 36e5;                 // wächst über Nacht nach (ERFUNDEN, Spieltempo)
   if (f.m) f.m.visible = false;
   var st = kraeuterStand(); st.tasche[a.kraut] = (st.tasche[a.kraut] || 0) + 1;
+  if (f.gartenId) {
+    (st.gartenErnte = st.gartenErnte || {})[f.gartenId] = f.leerBis;
+    f.m.visible = false;
+  }
   if (st.kennt[a.kraut]) melden(a.name.toUpperCase() + ' GEPFLÜCKT', 3);
   else melden('EIN KRAUT GEPFLÜCKT · DIE ALTE IM WALD WEISS, WAS ES IST', 5);
   speichern(); return true;
@@ -28562,7 +28743,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'e543284c', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '425724ea', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
