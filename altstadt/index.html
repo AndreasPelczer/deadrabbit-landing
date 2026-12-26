@@ -21581,12 +21581,42 @@ function berufeWeiter(dt) {                       // nur nahe Werkstätten arbei
 // und dann zweimal pro Sekunde den Stand (wo, was, drinnen). postMessage über die Fensterreferenz – geht auch bei file://.
 // Die Karte rechnet nichts selbst: sie zeigt, was die Simulation gerade weiß.
 var RT = { fenster: null, t: 0, weltGeschickt: false };
+// 26.12.2026 (Andreas: "dann wird es Zeit die Streunerkarte einzubauen"): sie hing als
+// zweites Fenster daneben und konnte darum nichts ins Spiel zurückgeben. Jetzt liegt sie
+// im Spiel - gefüttert wird sie wie vorher, sie merkt den Unterschied nicht.
+var RTRAHMEN = null;
 function rumtreiberOeffnen() {
+  if (RTRAHMEN) { rumtreiberSchliessen(); return; }        // O noch einmal: wieder zu
+  var f = document.createElement('iframe');
+  f.src = 'karte.html'; f.id = 'streunerkarte';
+  f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:#2a1d12';
+  f.onload = function () { RT.fenster = f.contentWindow; RT.weltGeschickt = false; RT.t = 9; };
+  document.body.appendChild(f); RTRAHMEN = f;
+  flaechenZu('karte'); mausFreigeben(); hudZeiger();        // im Spiel ist die Maus gefangen - hier muss sie frei sein
+  melden('DIE STREUNERKARTE · EIN ZIEL ANTIPPEN, DIE PFEILE FÜHREN DICH · O ODER ESC ZURÜCK', 5);
+}
+function rumtreiberSchliessen() {
+  if (!RTRAHMEN) return;
+  try { RTRAHMEN.remove(); } catch (e) {}
+  RTRAHMEN = null; RT.fenster = null; RT.weltGeschickt = false; hudZeiger();
+}
+function rumtreiberEigenesFenster() {                       // wer zwei Bildschirme hat, will sie vielleicht daneben
+  rumtreiberSchliessen();
   try { RT.fenster = window.open('karte.html', 'wzf_rumtreiber', 'width=1180,height=820'); } catch (e) { RT.fenster = null; }
   if (!RT.fenster) { melden('DAS KARTENFENSTER WURDE BLOCKIERT – POP-UPS FÜR DIESE SEITE ERLAUBEN', 5); return; }
   RT.weltGeschickt = false; RT.t = 1; try { RT.fenster.focus(); } catch (e) {} melden('DIE STREUNERKARTE – IM ZWEITEN FENSTER', 3);
 }
-addEventListener('message', function (e) { if (e.data && e.data.wzf === 'karte-hallo') { RT.fenster = e.source; RT.weltGeschickt = false; RT.t = 1; } });   // Karte neu geladen → Stadt nochmal schicken
+addEventListener('message', function (e) { if (e.data && e.data.wzf === 'karte-hallo') { RT.fenster = e.source; RT.weltGeschickt = false; RT.t = 1; } });
+// 26.12.: der Rückweg - die Karte darf ein Ziel setzen, sich schließen und ausziehen
+addEventListener('message', function (e) {
+  var d = e.data; if (!d || !d.wzf) return;
+  if (d.wzf === 'karte-ziel' && typeof d.x === 'number' && typeof d.y === 'number') {
+    zielSetzen({ x: d.x, y: d.y, n: d.n || '' });
+    if (d.zu !== false) rumtreiberSchliessen();             // Ziel gewählt: zurück ins Spiel, die Pfeile warten
+  }
+  if (d.wzf === 'karte-zu') rumtreiberSchliessen();
+  if (d.wzf === 'karte-ausziehen') rumtreiberEigenesFenster();
+});   // Karte neu geladen → Stadt nochmal schicken
 function rumtreiberWelt() {
   var r = function (v) { return Math.round(v * 10) / 10; };
   return { wzf: 'welt', epoche: EPOCHE, start: WELT.start,
@@ -21655,7 +21685,7 @@ function rumtreiberWeiter(dt) {
     if (!RT.weltGeschickt) { RT.fenster.postMessage(rumtreiberWelt(), '*'); RT.weltGeschickt = true; }
     var d = new Date(himmelsZeit()), st = [];
     for (var i = 0; i < LEUTE.length; i++) { var l = LEUTE[i]; st.push([Math.round(l.x * 10) / 10, Math.round(l.y * 10) / 10, l.ort || '', l.rolle && istVersteckt(l) ? 1 : 0, l.puppe && l.puppe.gruppe && !l.puppe.gruppe.visible ? 1 : 0]); }
-    RT.fenster.postMessage({ wzf: 'stand', zeit: d.getTime(), epoche: EPOCHE, ich: [Math.round(P.x * 10) / 10, Math.round(P.y * 10) / 10, Math.round(P.blick * 100) / 100],
+    RT.fenster.postMessage({ wzf: 'stand', weg: (WEGWEISER.weg && WEGWEISER.weg.length > 1) ? WEGWEISER.weg.map(function (w) { return [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]; }) : null, zielName: WAHLZIEL ? (WAHLZIEL.n || '') : '', zeit: d.getTime(), epoche: EPOCHE, ich: [Math.round(P.x * 10) / 10, Math.round(P.y * 10) / 10, Math.round(P.blick * 100) / 100],
       hund: HUND && HUND.zahm ? [Math.round(HUND.x * 10) / 10, Math.round(HUND.y * 10) / 10] : null, leute: st, heller: AUFTRAG.heller || 0 }, '*');
   } catch (e) { RT.fenster = null; }
 }
@@ -28569,9 +28599,15 @@ hudCv.addEventListener('mousemove', function (e) { if (INVENTAR || QUESTBUCH || 
 var WAHLZIEL = null, KARTE_POS = [];
 function karteMaus() { if (KARTE === 2) { flaechenZu('karte'); mausFreigeben(); } hudZeiger(); }
 function karteTreffer() { var best = null, bd = 12; KARTE_POS.forEach(function (pp) { var d = Math.hypot(pp.x - IMAUS.x, pp.y - IMAUS.y); if (d < bd) { bd = d; best = pp; } }); return best; }
-hudCv.addEventListener('click', function (e) { if (KARTE !== 2 || INVENTAR || QUESTBUCH) return; hudMaus(e); var t = karteTreffer(); if (!t) return; var q = t.q;
-  if (WAHLZIEL && Math.hypot(WAHLZIEL.x - q.x, WAHLZIEL.y - q.y) < 1) { WAHLZIEL = null; melden('WEGWEISER: WIEDER ZUR AUFGABE.', 3); return; }
-  WAHLZIEL = { x: q.x, y: q.y, n: q.n || 'dort' }; WEGWEISER.an = true; WEGWEISER.weg = null; KARTE = 0; karteMaus(); melden('DIE PFEILE AM BODEN FÜHREN DICH ' + (q.n ? 'ZUM ZIEL: ' + q.n.toUpperCase() : 'DORTHIN') + '.', 4); });
+// 26.12.: herausgezogen - die eingebaute Karte und die Streunerkarte setzen dasselbe Ziel
+function zielSetzen(q) {
+  if (WAHLZIEL && Math.hypot(WAHLZIEL.x - q.x, WAHLZIEL.y - q.y) < 1) { WAHLZIEL = null; WEGWEISER.weg = null; melden('WEGWEISER: WIEDER ZUR AUFGABE.', 3); return false; }
+  WAHLZIEL = { x: q.x, y: q.y, n: q.n || 'dort' }; WEGWEISER.an = true; WEGWEISER.weg = null;
+  melden('DIE PFEILE AM BODEN FÜHREN DICH ' + (q.n ? 'ZUM ZIEL: ' + q.n.toUpperCase() : 'DORTHIN') + '.', 4);
+  return true;
+}
+hudCv.addEventListener('click', function (e) { if (KARTE !== 2 || INVENTAR || QUESTBUCH) return; hudMaus(e); var t = karteTreffer(); if (!t) return;
+  zielSetzen(t.q); KARTE = 0; karteMaus(); });
 hudCv.addEventListener('click', function (e) { if (!QUESTBUCH || INVENTAR) return; hudMaus(e); QREG.forEach(function (r) { if (IMAUS.x >= r.x && IMAUS.x < r.x + r.w && IMAUS.y >= r.y && IMAUS.y < r.y + r.h) r.tun(); }); });
 hudCv.addEventListener('click', function (e) { if (!INVENTAR) return; hudMaus(e); IREG.forEach(function (r) { if (r.tun && IMAUS.x >= r.x && IMAUS.x < r.x + r.w && IMAUS.y >= r.y && IMAUS.y < r.y + r.h) r.tun(); }); });
 // Schätze in den Gassen: an festen Stellen (aus dem Wegeraster), glitzern, E zum Aufheben
@@ -28743,7 +28779,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '425724ea', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'e05c3589', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
