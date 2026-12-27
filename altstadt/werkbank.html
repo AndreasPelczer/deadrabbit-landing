@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Die Werkbank · Wertheim um 1400</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root{ --perg:#efe3c8; --tinte:#3a2d1c; --rand:#b9a278; --gold:#8a6a2f; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{display:flex;font:15px/1.5 Georgia,serif;color:var(--tinte);background:#241d14}
+  /* linke Spalte: die Regler */
+  #pult{width:390px;flex:0 0 390px;background:var(--perg);overflow:auto;padding:16px 18px 40px;
+        box-shadow:4px 0 18px #0008;background-image:radial-gradient(circle at 20% 10%,#fff6e2 0%,transparent 60%)}
+  h1{margin:0 0 2px;font-size:21px;letter-spacing:.02em}
+  .unter{margin:0 0 14px;font-size:12.5px;opacity:.72;font-style:italic}
+  fieldset{border:1px solid var(--rand);border-radius:4px;margin:0 0 14px;padding:10px 12px 12px;background:#fdf7e8aa}
+  legend{font:700 12px Georgia,serif;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);padding:0 6px}
+  .regler{margin:0 0 13px}
+  .kopf{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .kopf b{font-weight:700;font-size:14px}
+  .wert{font:700 13px ui-monospace,Menlo,monospace;background:#e2d3b0;border:1px solid var(--rand);
+        border-radius:3px;padding:1px 7px;min-width:62px;text-align:right}
+  .wert.geaendert{background:#d9c47e;box-shadow:0 0 0 1px var(--gold)}
+  input[type=range]{width:100%;margin:5px 0 2px;accent-color:var(--gold)}
+  .hilfe{font-size:12px;line-height:1.45;opacity:.78;margin:0}
+  .knopfreihe{display:flex;gap:8px;margin:4px 0 14px;flex-wrap:wrap}
+  button{font:600 14px Georgia,serif;padding:8px 14px;border:1px solid var(--gold);border-radius:4px;
+         background:#e5d4ac;color:var(--tinte);cursor:pointer}
+  button:hover{background:#d8c49a}
+  button.haupt{background:var(--gold);color:#fdf3dd;font-weight:700}
+  button:disabled{opacity:.42;cursor:default}
+  /* die Messlatte */
+  #messlatte{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px}
+  #messlatte div{display:flex;justify-content:space-between;border-bottom:1px dotted var(--rand);padding:2px 0}
+  #messlatte span{font:700 13px ui-monospace,Menlo,monospace}
+  .warn{background:#f3dfc0;border-left:3px solid #a8641e;padding:7px 10px;font-size:12.5px;margin:0 0 12px;border-radius:0 3px 3px 0}
+  /* rechts das Spiel */
+  #buehne{flex:1;position:relative;background:#111;min-width:0}
+  #buehne iframe{width:100%;height:100%;border:0;display:block}
+  #schleier{position:absolute;inset:0;display:none;place-items:center;background:#241d14e8;color:var(--perg);
+            font:italic 17px Georgia,serif;text-align:center;padding:20px}
+  #schleier.an{display:grid}
+</style>
+</head>
+<body>
+
+<div id="pult">
+  <h1>Die Werkbank</h1>
+  <p class="unter">An der Welt drehen, ohne das Spiel neu zu starten.</p>
+
+  <div class="knopfreihe">
+    <button class="haupt" id="knopfBauen">Welt neu bauen</button>
+    <button id="knopfZurueck">Alles auf Anfang</button>
+  </div>
+  <p class="warn" id="hinweis">Die Werte gelten nur hier auf der Werkbank. Das Spiel selbst bleibt beim Stand, den du über
+    <b>Alles auf Anfang</b> jederzeit wiederbekommst.</p>
+
+  <fieldset>
+    <legend>Was es kostet</legend>
+    <div id="messlatte">
+      <div>Bäume <span id="mBaeume">–</span></div>
+      <div>Bilder/s <span id="mBps">–</span></div>
+      <div>Dreiecke <span id="mDrei">–</span></div>
+      <div>Zeichenrufe <span id="mRufe">–</span></div>
+    </div>
+    <p class="hilfe" style="margin-top:8px">Gemessen im laufenden Bild rechts. Unter etwa 30 Bildern in der Sekunde
+      fängt es an zu haken – dann die Dichte wieder herunter.</p>
+  </fieldset>
+
+  <div id="regler"></div>
+</div>
+
+<div id="buehne">
+  <iframe id="spiel" title="Wertheim zu Fuß"></iframe>
+  <div id="schleier"><div>Die Welt wird neu aufgebaut –<br>das dauert einen Augenblick.</div></div>
+</div>
+
+<script>
+/* 27.12.2026 (Andreas: „ich hätte gerne eine Seite Worldbuilding, so dass wir nicht jedesmal das Spiel neu starten müssen").
+   Die Werkbank pflegt KEINE eigene Reglerliste: sie liest WELTREGLER.__bauplan aus dem laufenden Spiel und baut sich daraus.
+   Ein neuer Eintrag im Bauplan (vorlage3d.html) erscheint hier von selbst – es gibt nur eine Pflegestelle. */
+var SPIEL = document.getElementById('spiel'), SCHLEIER = document.getElementById('schleier');
+var BAUPLAN = null, WERTE = {}, GRUNDURL = 'index.html?intro=0&jahr=1400&datum=2026-10-18&uhr=12.5';
+
+function spielURL() {
+  var p = [];
+  if (BAUPLAN) BAUPLAN.forEach(function (e) { if (WERTE[e.k] !== e.standard) p.push(e.k + '=' + WERTE[e.k]); });
+  return GRUNDURL + (p.length ? '&' + p.join('&') : '');
+}
+
+/* Die Werte reisen als URL-Parameter mit, NICHT über localStorage: so bleibt das Spiel in einem anderen
+   Fenster unberührt, auch wenn hier gerade ein Wald mit 40.000 Bäumen steht. */
+function weltNeu() {
+  SCHLEIER.classList.add('an');
+  SPIEL.src = spielURL();
+}
+
+function reglerBauen() {
+  var ziel = document.getElementById('regler');
+  ziel.innerHTML = '<fieldset><legend>Der Wald</legend><div id="gWald"></div></fieldset>';
+  var w = document.getElementById('gWald');
+  BAUPLAN.forEach(function (e) {
+    var d = document.createElement('div'); d.className = 'regler';
+    d.innerHTML = '<div class="kopf"><b></b><span class="wert"></span></div>'
+                + '<input type="range" min="' + e.min + '" max="' + e.max + '" step="' + e.schritt + '">'
+                + '<p class="hilfe"></p>';
+    d.querySelector('b').textContent = e.name;
+    d.querySelector('.hilfe').textContent = e.hilfe;
+    var s = d.querySelector('input'), a = d.querySelector('.wert');
+    function zeigen() {
+      a.textContent = WERTE[e.k] + (e.einheit && e.einheit.length < 4 ? ' ' + e.einheit : '');
+      a.classList.toggle('geaendert', WERTE[e.k] !== e.standard);
+      a.title = 'Voreinstellung: ' + e.standard + ' ' + e.einheit;
+    }
+    s.value = WERTE[e.k];
+    s.addEventListener('input', function () { WERTE[e.k] = parseFloat(s.value); zeigen(); });
+    d.__setzen = function () { s.value = WERTE[e.k]; zeigen(); };
+    zeigen(); w.appendChild(d);
+  });
+  document.getElementById('knopfZurueck').addEventListener('click', function () {
+    BAUPLAN.forEach(function (e) { WERTE[e.k] = e.standard; });
+    Array.prototype.forEach.call(w.children, function (d) { d.__setzen(); });
+    weltNeu();
+  });
+}
+
+/* Messen: alle zwei Sekunden aus dem laufenden Spiel ablesen. Kein postMessage nötig – gleiche Herkunft. */
+var letzteBilder = null, letzteZeit = null;
+function messen() {
+  var f = null;
+  try { f = SPIEL.contentWindow; } catch (e) { return; }
+  if (!f || !f.renderer || !f.szene) return;
+  var i = f.renderer.info, jetzt = performance.now();
+  if (letzteBilder !== null && jetzt > letzteZeit) {
+    var bps = (i.render.frame - letzteBilder) / (jetzt - letzteZeit) * 1000;
+    document.getElementById('mBps').textContent = bps.toFixed(1);
+  }
+  letzteBilder = i.render.frame; letzteZeit = jetzt;
+  document.getElementById('mDrei').textContent = (i.render.triangles / 1e6).toFixed(2) + ' Mio';
+  document.getElementById('mRufe').textContent = i.render.calls;
+  var n = 0;
+  (function durch(o) {
+    if (!o) return;
+    if (o.isInstancedMesh && /Eichen|Buchen|Birken/.test(o.name || '')) n += o.count;
+    if (o.children) o.children.forEach(durch);
+  })(f.szene);
+  if (n) document.getElementById('mBaeume').textContent = n.toLocaleString('de-DE');
+}
+
+SPIEL.addEventListener('load', function () {
+  SCHLEIER.classList.remove('an');
+  letzteBilder = null;
+  var f = SPIEL.contentWindow;
+  // Auf WELTREGLER warten: die Welt baut sich erst nach dem load-Ereignis fertig auf.
+  var versuche = 0;
+  (function warten() {
+    if (f.WELTREGLER && f.WELTREGLER.__bauplan) {
+      if (!BAUPLAN) {
+        BAUPLAN = f.WELTREGLER.__bauplan;
+        BAUPLAN.forEach(function (e) { WERTE[e.k] = f.WELTREGLER[e.k]; });
+        reglerBauen();
+      }
+      return;
+    }
+    if (++versuche < 120) setTimeout(warten, 250);
+    else document.getElementById('hinweis').textContent = 'Das Spiel meldet sich nicht – lädt es rechts überhaupt?';
+  })();
+});
+
+document.getElementById('knopfBauen').addEventListener('click', weltNeu);
+setInterval(messen, 2000);
+SPIEL.src = GRUNDURL;
+</script>
+</body>
+</html>
