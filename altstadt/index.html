@@ -19,6 +19,14 @@ canvas.bild{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);im
 #startschirm[hidden]{display:none}
 #startschirm details{max-width:560px;margin:14px auto 0;font-size:13.5px;color:#cbbd9f;text-align:left}
 #startschirm summary{cursor:pointer;text-align:center}
+/* 27.12.2026: das Tastenblatt - dieselbe Liste im Startschirm (dunkel) und im Pausemenue (Pergament), darum Farben aus currentColor */
+.tastenblatt h4{margin:13px 0 5px;font:700 12.5px Georgia,serif;letter-spacing:.08em;text-transform:uppercase;opacity:.62;border-bottom:1px solid;padding-bottom:3px}
+.tastenblatt h4:first-child{margin-top:2px}
+.tastenblatt dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;align-items:baseline}
+.tastenblatt dt{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;white-space:nowrap}
+.tastenblatt dd{margin:0;font-size:13px;line-height:1.4;opacity:.85}
+#startschirm .tastenblatt dt{color:#ffd75e}
+#pausemenue .tastenblatt dt{color:#6b4a2a}
 #kindAnmeldung{max-width:420px;margin:12px auto;background:rgba(0,0,0,.35);border:1px solid #6b5a3a;border-radius:12px;padding:14px 16px}
 #kindAnmeldung[hidden]{display:none}
 #kindAnmeldung input{font:20px Georgia,serif;padding:10px 12px;border-radius:10px;border:2px solid #6b5a3a;width:80%;text-align:center;background:#f3ead7;color:#2a1c08;-webkit-user-select:text;user-select:text}
@@ -99,7 +107,7 @@ body.koop:not(.menue) #fingertasten #ft-satz{display:flex}
   <button class="klein" id="ankunftKnopf">Von vorn: die Ankunft in Wertheim</button><br>
   <button class="klein" id="kindAus" hidden>Kindermodus aus</button>
   <label class="uhrschalter"><input type="checkbox" id="echtzeitHaken"> Uhr wie draußen <span>(echte Zeit und Sonne, Uhr-Tasten an – sonst: 1 Stunde = 5 Minuten)</span></label>
-  <details><summary>Alle Tasten</summary><p>PFEILE/WASD gehen · SHIFT rennen · KLICK Maus fangen · LINKE Maustaste reden · RECHTE Maustaste Tür auf/zu, aufheben, handhaben (sonst klettern) · E alles davon · LEERTASTE springen/klettern, zweimal schnell = fliegen (dann LEERTASTE höher, C tiefer) · C ducken · M Karte (zweimal M = groß, Zeichen anklicken = Weg zeigen) · Im Schnee: LINKE Maustaste mit leerer Hand = Schneeball · I Inventar · TAB Questbuch · Q halten = arbeiten · Y Wegweiser · J Stadtbuch · F Fackel · L Ton · T Uhr schneller, , . Stunde, ; : Tag (nur mit „Uhr wie draußen“) · U Zeitmaschine · Z 1400/heute · B Bergfried · V Ansicht · P scharf · H echter Himmel · K Sternbilder</p></details>
+  <details id="tastenKasten"><summary>Was liegt wo · alle Tasten</summary><div class="tastenblatt"></div></details>
   <details class="quellen"><summary>Quellen und Mitwirkende</summary><p>Ein Spiel von Andreas Pelczer, gebaut mit Claude und Codex.<br>
   Stadtplan, Häuser, Wege, Gewässer: © OpenStreetMap-Mitwirkende (ODbL) · Gelände: DGM1 © LGL BW (dl-de/by-2-0), LDBV Bayern (CC BY 4.0) · weiteres Umland: Copernicus DEM GLO-30 © DLR/Airbus, ESA/EU<br>
   Sterne und Sternbilder: d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos/HYG · Grafik-Bibliothek: three.js © three.js authors (MIT)<br>
@@ -23898,6 +23906,63 @@ function startHinweise() { var w = document.getElementById('startWeise'); if (!w
     : EINGABE.art === 'pad' ? [['Linker Stick', 'gehen · hineindrücken: rennen'], ['Rechter Stick', 'umsehen'], ['Knopf rechts', 'reden, benutzen (Switch: A)'], ['Knopf unten', 'springen, klettern (Switch: B)'], ['Knopf links · ZL', 'essen, ablegen, Türen'], ['ZR halten', 'arbeiten'], ['Knopf oben · − · +', 'Beutel · Karte · Pause'], ['L / R · Kreuz ↓', 'in die Hand · Aufträge']] : null;
   w.innerHTML = z ? z.map(function (q) { return '<b>' + q[0] + '</b><span>' + q[1] + '</span>'; }).join('') : START_WEISE; }
 function mausFangen() { return EINGABE.art === 'maus' && !!weltCv.requestPointerLock; }
+// 27.12.2026 (Andreas: „das mit den offenen Aufgaben haben wir auch woanderst, im Skilltree oder so, wo ist der eigentlich?“):
+// Die Tastenliste stand nur eingeklappt im Startschirm, war veraltet (kein O, kein N, „Q halten = arbeiten“) und mitten im Spiel
+// nicht erreichbar. Ab jetzt steht sie EINMAL hier und füllt beide Stellen: Startschirm und Pausemenü (Esc).
+var TASTENBLATT = [
+  ['Bücher, Karten, Tafeln', [
+    ['TAB', 'Questbuch – offene Aufgaben, Geschichten UND deine Fertigkeiten (Malen, Spinnen, Weben)'],
+    ['I', 'Tasche – Börse, Brot, Messer, Beutel'],
+    ['Q', 'Kräuterbuch – nochmal Q blättert weiter, am Ende geht es zu'],
+    ['M', 'Karte – zweimal M macht sie groß, ein Zeichen anklicken zeigt den Weg'],
+    ['O', 'Streunerkarte – wer ist gerade wo; ein Ziel antippen, die Bodenpfeile führen dich hin'],
+    ['J', 'Stadtbuch im Bild – die Wirtschaft: Vorräte, Preise, Zehnt'],
+    ['N', 'Das Stadtbuch von Wertheim – eigenes Fenster: Stadt, Stammbaum, wo alle stecken'],
+    ['Esc', 'Pause – speichert; eine offene Tafel geht damit erst zu']
+  ]],
+  ['Gehen und klettern', [
+    ['WASD / Pfeile', 'gehen · SHIFT rennen'],
+    ['Leertaste', 'springen; an der Wand halten = klettern; zweimal schnell = fliegen (Leertaste höher, C tiefer)'],
+    ['C', 'ducken'],
+    ['Klick ins Bild', 'Maus fangen – danach umsehen mit der Maus'],
+    ['V', 'Ansicht: aus den eigenen Augen oder auf die Figur'],
+    ['B', 'Bergfried – hinauf auf die Burg']
+  ]],
+  ['Reden, nehmen, arbeiten', [
+    ['E / linke Maustaste', 'reden, aufheben, benutzen – alles in einer Taste'],
+    ['rechte Maustaste', 'Tür auf und zu, handhaben, essen, was in der Hand ist (sonst klettern)'],
+    ['1–9 / Mausrad', 'was in die Hand kommt'],
+    ['Q halten', 'arbeiten (Holz hacken, Säcke tragen, treideln) – kurz getippt schlägt es das Kräuterbuch auf'],
+    ['G', 'die Wahl treffen, wenn du gefragt wirst'],
+    ['Y', 'Wegweiser an und aus – die goldenen Pfeile am Boden']
+  ]],
+  ['Zeit und Welt', [
+    ['T', 'Uhr schneller · , . eine Stunde · ; : einen Tag (nur mit „Uhr wie draußen“)'],
+    ['U', 'Zeitmaschine'],
+    ['Z', 'umschalten: um 1400 oder heute']
+  ]],
+  ['Bild, Ton, Himmel', [
+    ['F', 'Fackel an und aus'],
+    ['L', 'Ton an und aus'],
+    ['P', 'scharf oder Pixel-Look'],
+    ['H', 'echter Himmel – Sonne und Sterne wie draußen'],
+    ['K', 'Sternbilder zeigen']
+  ]],
+  ['Selber bauen', [
+    ['R', 'Einrichten – Möbel stellen, geht nur in deiner gemieteten Kammer'],
+    ['Ü', 'Bauleiter – Boden auftragen und abtragen, Fahnen stecken'],
+    ['Reibstein', 'Rechtsklick daran öffnet das Malbrett (keine Taste)']
+  ]]
+];
+function tastenblattHTML() {
+  return TASTENBLATT.map(function (g) {
+    return '<h4>' + g[0] + '</h4><dl>' + g[1].map(function (z) {
+      return '<dt>' + z[0] + '</dt><dd>' + z[1] + '</dd>';
+    }).join('') + '</dl>';
+  }).join('');
+}
+function tastenblattFuellen(el) { if (el && !el.__gefuellt) { el.innerHTML = tastenblattHTML(); el.__gefuellt = true; } }
+(function () { var d = document.getElementById('tastenKasten'); if (d) tastenblattFuellen(d.querySelector('.tastenblatt')); })();
 // ---- Startschirm (Andreas 09.10.: „ein Startknopf mit einer Einweisung“) – einmal je Sitzung; ?intro=0 oder Testlinks überspringen ihn ----
 var STARTSCHIRM = !/[?&](intro=0|probe=1)/.test(Q) && !(function () { try { return sessionStorage.getItem('wzf_gestartet'); } catch (e) { return null; } })();
 (function () { var s = document.getElementById('startschirm'); if (!STARTSCHIRM) return; s.hidden = false;
@@ -23932,10 +23997,17 @@ addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (STAR
   if (k === 'g' && AUFTRAG.karrenWahl) karrenWahlTreffen('schlafen'); else if (k === 'g' && AUFTRAG.wahl) wahlTreffen('nachlass'); else if (k === 'g' && AUFTRAG.zehnt > 0 && SPIELERKARREN && EPOCHE === 1400 && !AUFTRAG.rede && !AUFTRAG.hundWahl && !P.drinnen && !REITEN.auf && !KARRENSCHLAF) { P.aufKarren = true; karrenWahlTreffen('schlafen'); }   // 12.10. (Andreas: „ich wurde nicht gefragt“): G geht die ganze Fahrt über
   if (k === 'enter' && !e.repeat && KOOP.raum) { koopSatzAuf(); return; } if (k === 'escape' && KOOP.satz) { koopSatzZu(); return; }   // 24.10.: Koop-Satzfeld (Enter ist im Spiel sonst frei)
   if (k === 'escape') aktionPause(); if (AUFTRAG.hundWahl && !AUFTRAG.rede) { if (k === 'g') hundWahlTreffen('vergeben'); if (k === 'r') hundWahlTreffen('rache'); } if (k === 'h') himmelEcht(!HIMMEL_ECHT); if (k === 'l') tonAnAus(); if (k === 'k') { STERNBILDER_AN = !STERNBILDER_AN; melden(STERNBILDER_AN ? 'STERNBILDER AN' : 'STERNBILDER AUS', 2); }
-  if (k === 'f') aktionFackel(); if (k === 'q') aktionKraeuterbuch();
+  if (k === 'f') aktionFackel();
+  /* 27.12.2026: Q hat zwei Aufgaben – HALTEN arbeitet, TIPPEN schlägt das Kräuterbuch auf. Vorher schlug schon der keydown auf,
+     und der wiederholt sich beim Halten ~30-mal in der Sekunde: gemessen 15-mal auf und 15-mal zu je Sekunde Holzhacken.
+     Jetzt entscheidet erst der keyup, und nur ein kurzer Druck zählt als Tippen. */
+  if (k === 'q' && !e.repeat) QDRUCK = performance.now();
   if (k === 'j') stadtbuchAuf(!STADTBUCH); if (k === 'x' && STADTBUCH && STADT) { STADT.unglueck('missernte'); lieferungenRechnen(); stadtSpeichern(); melden('HAGEL! DAS KORN IST VERDORBEN.', 4); }
   if (k === 'u') zeitmaschine(); if (k === 'v') ANSICHT = ANSICHT === 'ich' ? 'figur' : 'ich'; if (k === ' ' && !e.repeat) aktionSpringen(); if (k === 'g' && STREICH && !AUFTRAG.rede) { streichEntscheiden('weg'); return; } if (k === 'e') { aktionE(); return; } if (k === 'b' && BF) zumBergfried('tuer', true); if (k === 'p') { scharf = !scharf; groesse(); try { localStorage.setItem('wzf_scharf', scharf ? '1' : '0'); } catch (e2) {} melden(scharf ? 'SCHARF' : 'PIXEL-LOOK', 1.5); } if (k === 'z') { EPOCHE = EPOCHE === 1400 ? 2026 : 1400; if (window.__mittel) window.__mittel.visible = EPOCHE === 1400; if (window.__heute) window.__heute.visible = EPOCHE !== 1400; if (window.__aussen) window.__aussen.visible = EPOCHE !== 1400; } });
-addEventListener('keyup', function (e) { taste[e.key.toLowerCase()] = false; if (e.key === 'Meta') tastenLoslassen(); });
+var QDRUCK = 0;   // 27.12.: wann Q gedrückt wurde – kurz = Kräuterbuch, lang = arbeiten
+addEventListener('keyup', function (e) { var kk = e.key.toLowerCase(); taste[kk] = false; if (e.key === 'Meta') tastenLoslassen();
+  if (kk === 'q' && QDRUCK && performance.now() - QDRUCK < 250 && !STARTSCHIRM && !e.metaKey && !e.ctrlKey) aktionKraeuterbuch();
+  if (kk === 'q') QDRUCK = 0; });
 // 24.10. (Auftrag Touch/Controller): die Tasten, die Finger und Controller auch brauchen – eine Funktion je Taste, die Tastatur ruft sie genauso
 function aktionE() { if (STREICH && !AUFTRAG.rede) { streichEntscheiden('ein'); return; } if (haftHandhaben(true)) return; if (!AUFTRAG.rede && !AUFTRAG.wahl && !AUFTRAG.karrenWahl && !P.versteckt && sammeln(true)) return; if (!reden() && !strohsack() && !erbHandhaben() && !kammerSchlafen() && !grabHohl() && !kircheSitzen() && !hundAnfassen() && !sammeln() && PUPPE) PUPPE.winkenBis = P.t + 2.5; }
 function aktionSpringen() { if (!flugTaste() && !FLUG.an) springenJetzt(); }
@@ -28362,8 +28434,7 @@ function hudMalen() {
   if (INVENTAR && SPIELER && EPOCHE === 1400) inventarMalen(W, H); else if (QUESTBUCH && EPOCHE === 1400) questbuchMalen(W, H); else if (KRAEUTERBUCH && EPOCHE === 1400) kraeuterbuchMalen(W, H);
   if (BL.an) bauleiterMalen(W, H); if (EIN.an) einrichtenMalen(W, H);   // 13.10. (Andreas: „die Tasten musst du sichtbar machen im Baumodus“)
   if (KARTE && bodenBildHud) karteMalen(W, H);
-  if (false && P.t < 6 && !/[?&]intro=0/.test(Q)) {   // AUS: ersetzt durch den Startschirm (09.10.) hud.globalAlpha = Math.max(0, Math.min(1, 6 - P.t)); hud.fillStyle = 'rgba(0,0,0,.55)'; hud.fillRect(70, 190, 340, 52);
-    text('WERTHEIM ZU FUSS', W / 2, 207, 13, '#ffd75e'); text('PFEILE/WASD · SHIFT RENNEN · KLICK = MAUS · M KARTE · P SCHARF · Z 1400 · T UHR · U ZEIT · B BERGFRIED · V ANSICHT · E REDEN · TAB QUESTBUCH · I INVENTAR · J STADTBUCH · LEERTASTE SPRINGEN (AN DER WAND HALTEN = KLETTERN) · MAUS LINKS = E · MAUS RECHTS = BENUTZEN/KLETTERN · MAUSRAD ODER 1–9 = WAS IN DER HAND IST · C DUCKEN · L TON · H ECHTER HIMMEL · F FACKEL · K STERNBILDER · Ü BAULEITER (BODEN AUFTRAGEN/ABTRAGEN, FAHNEN)', W / 2, 222, 8, '#ddd'); text('HANDY: LINKS LAUFEN · RECHTS UMSCHAUEN', W / 2, 234, 8, '#ddd'); hud.globalAlpha = 1; }
+  // 09.10. hier stand die Einblendung mit der Tastenliste, abgeschaltet durch den Startschirm; 27.12. entfernt – sie war eine dritte, veraltete Quelle (siehe TASTENBLATT)
   if (finger.links) { hud.strokeStyle = 'rgba(255,255,255,.6)'; hud.lineWidth = 2; hud.fillStyle = 'rgba(0,0,0,.18)'; hud.beginPath(); hud.arc(finger.links.x0, finger.links.y0, 26, 0, 7); hud.fill(); hud.stroke(); hud.fillStyle = 'rgba(255,255,255,.35)'; hud.beginPath(); hud.arc(finger.links.x0 + Math.max(-26, Math.min(26, finger.links.x - finger.links.x0)), finger.links.y0 + Math.max(-26, Math.min(26, finger.links.y - finger.links.y0)), 9, 0, 7); hud.fill(); hud.stroke(); hud.lineWidth = 1; }
 }
 // ---- Inventar (Andreas 08.10.: „Börse, das tägliche Brot, ein Messer, ein Beutel für Geheimnisse und Schätze – wir sind ganz unten und wollen nach oben“) ----
@@ -28753,13 +28824,15 @@ var PAUSE = false, PAUSE_RUHE = 0;   // PAUSE_RUHE: kurz nach dem Weiterspielen 
 function pauseWeiter() { pauseZeigen(false); PAUSE_RUHE = performance.now() + 1500; try { if (mausFangen()) { var r = weltCv.requestPointerLock(); if (r && r.catch) r.catch(function () { melden('KLICK INS BILD – DANN GEHT ES WEITER', 4); }); } } catch (e) { melden('KLICK INS BILD – DANN GEHT ES WEITER', 4); } }
 function pauseZeigen(an) { var d = document.getElementById('pausemenue');
   if (!d) { d = document.createElement('div'); d.id = 'pausemenue'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(20,14,8,.55);z-index:60;font-family:' + SCHRIFT_TEXT;
-    d.innerHTML = '<div style="background:#f3e9d2;color:#2a1e12;padding:22px 30px;border:3px solid #6b4a2a;border-radius:6px;max-width:440px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">'
+    d.innerHTML = '<div style="background:#f3e9d2;color:#2a1e12;padding:22px 30px;border:3px solid #6b4a2a;border-radius:6px;max-width:440px;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">'
       + '<h2 style="margin:0 0 14px;font-family:' + SCHRIFT_ZEILE + '">Pause</h2>'
       + ['pWeiter:Weiterspielen', 'pKoop:Zusammen spielen', 'pSchlaf:Zehntfahrt verschlafen – der Ochse kennt den Weg', 'pStart:Zum Startschirm', 'pNeu:Neues Leben anfangen'].map(function (b) { var q = b.split(':'); return '<button id="' + q[0] + '" style="display:block;width:100%;margin:6px 0;padding:9px 12px;font:inherit;font-size:16px;cursor:pointer;background:#e4d3ad;border:2px solid #6b4a2a;border-radius:4px;color:#2a1e12">' + q[1] + '</button>'; }).join('')
+      + '<details id="pauseTasten" style="margin:10px 0 0;text-align:left"><summary style="cursor:pointer;font-size:14px;text-align:center">Was liegt wo · alle Tasten</summary><div class="tastenblatt" style="max-height:46vh;overflow:auto;margin-top:8px"></div></details>'
       + '<p style="font-size:13px;margin:12px 0 0;opacity:.75">Dein Spiel ist gespeichert. Esc oder Klick auf „Weiterspielen“ geht zurück.</p></div>';
     document.body.appendChild(d); d.addEventListener('click', function (ev) { if (ev.target === d) pauseWeiter(); });   // Klick neben das Menü: weiter
     function zurueck() { pauseWeiter(); }
     document.getElementById('pWeiter').onclick = zurueck;
+    document.getElementById('pauseTasten').addEventListener('toggle', function () { tastenblattFuellen(this.querySelector('.tastenblatt')); });
     document.getElementById('pKoop').onclick = function () { koopTafel(); };   // 24.10.: Koop Stufe 2
     document.getElementById('pSchlaf').onclick = function () { zurueck(); P.aufKarren = true; karrenWahlTreffen('schlafen'); };
     document.getElementById('pStart').onclick = function () { speichern(); try { weltSpeichern(); sessionStorage.removeItem('wzf_gestartet'); } catch (e) {} location.reload(); };
@@ -28779,7 +28852,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'e05c3589', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'ab00965b', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
