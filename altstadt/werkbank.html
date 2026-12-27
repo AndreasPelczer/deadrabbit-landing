@@ -29,6 +29,14 @@
          background:#e5d4ac;color:var(--tinte);cursor:pointer}
   button:hover{background:#d8c49a}
   button.haupt{background:var(--gold);color:#fdf3dd;font-weight:700}
+  /* 27.12.: Andreas hat an den Reglern gedreht und erwartet, dass sich rechts etwas tut - tut es aber erst nach dem Knopf.
+     Also zeigt der Knopf jetzt selbst an, dass er dran ist, statt stumm dazustehen. */
+  button.haupt.dran{animation:pochen 1.5s ease-in-out infinite;box-shadow:0 0 0 3px #d9c47e}
+  @keyframes pochen{0%,100%{background:var(--gold)}50%{background:#a8822f}}
+  @media (prefers-reduced-motion:reduce){ button.haupt.dran{animation:none;background:#a8822f} }
+  #offen{display:none;background:#e8d3a4;border-left:3px solid var(--gold);padding:7px 10px;
+         font-size:12.5px;margin:0 0 12px;border-radius:0 3px 3px 0}
+  #offen.an{display:block}
   button:disabled{opacity:.42;cursor:default}
   /* die Messlatte */
   #messlatte{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px}
@@ -53,6 +61,7 @@
     <button class="haupt" id="knopfBauen">Welt neu bauen</button>
     <button id="knopfZurueck">Alles auf Anfang</button>
   </div>
+  <p id="offen">Die Regler stehen weiter als die Welt rechts – drück <b>Welt neu bauen</b>.</p>
   <p class="warn" id="hinweis">Die Werte gelten nur hier auf der Werkbank. Das Spiel selbst bleibt beim Stand, den du über
     <b>Alles auf Anfang</b> jederzeit wiederbekommst.</p>
 
@@ -91,8 +100,17 @@ function spielURL() {
 
 /* Die Werte reisen als URL-Parameter mit, NICHT über localStorage: so bleibt das Spiel in einem anderen
    Fenster unberührt, auch wenn hier gerade ein Wald mit 40.000 Bäumen steht. */
+var GEBAUT = {};   // die Werte, mit denen die Welt rechts gerade wirklich laeuft
+function standPruefen() {
+  if (!BAUPLAN) return;
+  var offen = BAUPLAN.some(function (e) { return WERTE[e.k] !== GEBAUT[e.k]; });
+  document.getElementById('knopfBauen').classList.toggle('dran', offen);
+  document.getElementById('offen').classList.toggle('an', offen);
+}
 function weltNeu() {
   SCHLEIER.classList.add('an');
+  if (BAUPLAN) BAUPLAN.forEach(function (e) { GEBAUT[e.k] = WERTE[e.k]; });
+  standPruefen();
   SPIEL.src = spielURL();
 }
 
@@ -114,7 +132,7 @@ function reglerBauen() {
       a.title = 'Voreinstellung: ' + e.standard + ' ' + e.einheit;
     }
     s.value = WERTE[e.k];
-    s.addEventListener('input', function () { WERTE[e.k] = parseFloat(s.value); zeigen(); });
+    s.addEventListener('input', function () { WERTE[e.k] = parseFloat(s.value); zeigen(); standPruefen(); });
     d.__setzen = function () { s.value = WERTE[e.k]; zeigen(); };
     zeigen(); w.appendChild(d);
   });
@@ -158,8 +176,9 @@ SPIEL.addEventListener('load', function () {
     if (f.WELTREGLER && f.WELTREGLER.__bauplan) {
       if (!BAUPLAN) {
         BAUPLAN = f.WELTREGLER.__bauplan;
-        BAUPLAN.forEach(function (e) { WERTE[e.k] = f.WELTREGLER[e.k]; });
+        BAUPLAN.forEach(function (e) { WERTE[e.k] = f.WELTREGLER[e.k]; GEBAUT[e.k] = f.WELTREGLER[e.k]; });
         reglerBauen();
+        standPruefen();
       }
       return;
     }

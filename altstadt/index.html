@@ -23263,13 +23263,17 @@ var WELTREGLER = (function () {
       name: 'Walddichte', hilfe: 'Wie viele Bäume auf eine 15-m-Gitterzelle kommen. 0,55 = Stand bis 27.12. (gemessen 17 Bäume im Blickfeld an der dichtesten Stelle - ein Hain). Ab etwa 2 wird daraus ein geschlossener Bestand.' },
     { k: 'waldStreuung', standard: 10, min: 2, max: 30, schritt: 1, einheit: 'm',
       name: 'Streuung', hilfe: 'Wie weit ein Baum aus der Zellenmitte rutscht. Bei hoher Dichte unbedingt hochdrehen (auf 15 = Zellbreite), sonst stehen die Bäume in Klumpen statt im Verband.' },
+    { k: 'waldDichteSpiel', standard: 1, min: 1, max: 30, schritt: 0.5, einheit: 'fach',
+      name: 'Walddichte im Spielbereich', hilfe: 'DER wichtige Regler, wenn du im Spiel durch den Wald laufen willst. Die Walddichte darüber wirkt nur im Umland jenseits der Stadtgrenze – gemessen am 27.12.: 10.844 Bäume draußen, 292 drinnen. Hier drin stehen feste Bäume aus welt.json; dieser Regler stellt weitere dazu. 1 = unverändert, und das sind gemessen nur 23 Bäume je Hektar – eine Streuobstwiese. Ein echter Mischwald hat 300 bis 600, dafür musst du weit nach rechts.' },
+    { k: 'waldStreuungSpiel', standard: 8, min: 2, max: 25, schritt: 1, einheit: 'm',
+      name: 'Streuung im Spielbereich', hilfe: 'Wie weit die dazugestellten Bäume vom alten Baum wegstehen. Klein = dichte Gruppen, groß = gleichmäßiger Bestand.' },
     { k: 'waldHang', standard: 0.28, min: 0.05, max: 1, schritt: 0.01, einheit: 'Steigung',
       name: 'Waldgrenze am Hang', hilfe: 'Ab dieser Steigung gilt eine Zelle als Wald statt als Acker. Kleiner = mehr Wald in der Fläche. Vorsicht: um 1400 war das Umland weitgehend Ackerland, zu klein wird historisch falsch.' },
-    { k: 'waldHöhe', standard: 255, min: 180, max: 400, schritt: 5, einheit: 'm ü. NN',
+    { k: 'waldHoehe', standard: 255, min: 180, max: 400, schritt: 5, einheit: 'm ü. NN',
       name: 'Waldgrenze in der Höhe', hilfe: 'Ab dieser Höhe ist auch flaches Gelände Wald. Kleiner = die Hochflächen wachsen zu.' },
-    { k: 'baumHöheMin', standard: 8, min: 3, max: 20, schritt: 0.5, einheit: 'm',
+    { k: 'baumHoeheMin', standard: 8, min: 3, max: 20, schritt: 0.5, einheit: 'm',
       name: 'Baumhöhe, kleinster', hilfe: 'Die Höhe des kleinsten Baums im Umland.' },
-    { k: 'baumHöheSpanne', standard: 7, min: 0, max: 20, schritt: 0.5, einheit: 'm',
+    { k: 'baumHoeheSpanne', standard: 7, min: 0, max: 20, schritt: 0.5, einheit: 'm',
       name: 'Baumhöhe, Spanne', hilfe: 'Wie viel höher der größte Baum wird. 0 = alle gleich hoch (wirkt wie eine Plantage).' }
   ];
   var w = {}, gespeichert = {};
@@ -24805,6 +24809,14 @@ function heckenstraeucherBauen(anker, hoehe, passt, ort, detail) {
       m.setMatrixAt(i, matrix.compose(p, q, s));
     });
     m.instanceMatrix.needsUpdate = true;
+    /* 27.12.2026 (Andreas: „was ist passiert. alles weg?“ – online war nur noch nacktes Gelände zu sehen, keine Stadt, keine Bäume):
+       Das Material kommt aus Sammeln und wird mit Eichen und Buchen GETEILT. Die setzen setColorAt, also verlangt der
+       fertige Shader ein instanceColor – diese neun Heckenmeshes hatten keins, three.js griff auf null zu, zeichnen()
+       warf bei JEDEM Bild, und das Bild blieb auf dem letzten heilen Frame stehen: Gelände, sonst nichts. Darum bekommt
+       auch die Hecke ein instanceColor, weiß und damit neutral – das Aussehen bleibt, der Shader findet, was er sucht. */
+    var weiss = new THREE.Color(1, 1, 1);
+    for (var ci = 0; ci < art.punkte.length; ci++) m.setColorAt(ci, weiss);
+    m.instanceColor.needsUpdate = true;
     m.castShadow = !!detail;
     m.receiveShadow = true;
     szene.add(m);
@@ -25537,6 +25549,30 @@ function weltBauen(bodenBild, kBild, bBild, fBild) {
   // Andreas: „Bäume passen nicht, wenn der Hang zu steil ist – dort lieber Brombeerbüsche“: Steigung > 55 % → Brombeerhecke
   function steil(b) { var d = 2, gx = (bodenHoehe(b.x + d, b.y) - bodenHoehe(b.x - d, b.y)) / (2 * d), gy = (bodenHoehe(b.x, b.y + d) - bodenHoehe(b.x, b.y - d)) / (2 * d); return Math.hypot(gx, gy) > 0.55; }
   var amHang = BAEUME.filter(steil), ebene = BAEUME.filter(function (b) { return !steil(b); });
+  /* 27.12.2026 (Andreas: „das sieht aber noch nicht nach Wald aus. Zudem ist im Spielbereich kein Baum zu sehen"):
+     Er hatte recht, und mein erster Regler griff am falschen Ort. Gemessen bei Walddichte 3,65: 10.844 Baeume im Umland,
+     aber nur 292 im Spielbereich - dort stehen feste Baeume aus welt.json, die kein Regler je angefasst hat.
+     Also wird hier verdichtet: um jeden vorhandenen Waldbaum kommen weitere dazu, Richtung und Abstand gewuerfelt.
+     Geprueft wird mit amWaldPflanzbar (kein Haus, kein Wasser, kein Weg, im Gelaende) und steil() - sonst stuenden
+     Baeume in Stuben und auf Gassen. Bei waldDichteSpiel 1 passiert gar nichts: die Welt bleibt, wie sie war. */
+  (function () {
+    var n = WELTREGLER.waldDichteSpiel;
+    if (n <= 1) return;
+    var dazu = [], abgelehnt = 0;
+    ebene.forEach(function (b) {
+      for (var k = 1; k < Math.ceil(n); k++) {
+        if (hash(b.x * 3.7 + b.y * 1.9 + k * 53.1) >= Math.min(1, n - k)) continue;
+        var w = hash(b.x * 2.3 + b.y * 0.9 + k * 11.7) * 6.2832,
+            r = 2.5 + hash(b.y * 1.7 + b.x * 0.6 + k * 19.3) * WELTREGLER.waldStreuungSpiel;
+        var x = b.x + Math.cos(w) * r, y = b.y + Math.sin(w) * r;
+        if (!amWaldPflanzbar(x, y) || steil({ x: x, y: y })) { abgelehnt++; continue; }
+        dazu.push({ x: x, y: y, z: bodenHoehe(x, y), art: b.art,
+                    hoehe: b.hoehe * (0.78 + hash(x * 1.3 + y * 2.1) * 0.44) });   // nicht alle gleich hoch, sonst wirkt es wie eine Plantage
+      }
+    });
+    ebene = ebene.concat(dazu);
+    window.__spielwald = { alt: ebene.length - dazu.length, dazu: dazu.length, abgelehnt: abgelehnt };
+  })();
   baumSatz(birkenGruppieren(ebene.map(function (b) { return { x: b.x, y: b.y, z: b.z - 0.15, art: b.art === 'tanne' || b.art === 'birke' ? b.art : b.art === 'laubgross' || (b.art === 'laubrund' && hash(b.x * .31 + b.y * .47) < .32) ? 'eiche' : (b.art === 'laub' || b.art === 'laubrund') && hash(b.x * .29 - b.y * .41) < .57 ? 'buche' : 'laub', h: b.hoehe * (b.art === 'laubgross' ? 1.25 : b.art === 'laubklein' ? 0.7 : 1) }; }), 26, 15), true);
   brombeerenBauen(amHang);
   function amWaldPflanzbar(x, y) {
@@ -30575,7 +30611,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'bb328d06', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '0af2b306', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
