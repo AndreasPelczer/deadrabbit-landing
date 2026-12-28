@@ -26676,7 +26676,10 @@ function unterholzBauen(belegt, R, deckung) {
   var monat = new Date(himmelsZeit()).getMonth(), winter = monat <= 1 || monat === 11;
   var FARN = winter ? [0x6a5a36, 0x5c4e2e, 0x746238]
     : monat >= 9 ? [0x8a7a38, 0x7a6a30, 0x6a7a32, 0x97853c]
-    : [0x37532a, 0x2f4824, 0x40602e, 0x2a4420];
+    /* 28.12. aufgehellt: mit den echten Normalen faellt weniger Licht auf die Wedel als
+       vorher, wo alle nach oben zeigten. Die alten Werte (0x37532a, 0x2f4824, 0x40602e,
+       0x2a4420) wirkten daneben fast schwarz - das Gras nebenan liegt bei 0x5f8a32. */
+    : [0x4a6b33, 0x3f5e2b, 0x557538, 0x3a5627];
   var JUNGLAUB = winter ? null : monat >= 9 ? [0xa8702a, 0xc09038, 0x8a6a2c] : [0x3f6a2a, 0x486f30, 0x375e26];
   var RINDE = [0x4a3a26, 0x56442c, 0x3e3220];
   var KACHEL = 120, kach = {}, n = { farn: 0, jung: 0, holz: 0, flecken: 0, kahl: 0, besetzt: 0 };
@@ -26700,7 +26703,7 @@ function unterholzBauen(belegt, R, deckung) {
       if (amWeg(x, y, 2.2)) continue;                                   // auf dem Pfad waechst nichts, da wird gegangen
       var z = bodenHoehe(x, y), dreh = hash(x * 1.3 - y * 2.1) * 6.28, w = hash(x * 0.7 + y * 4.3 + i * 2.9);
       var kt = kachel(x, y);
-      if (w < 0.74) { kt.farn.push([x, y, z, 1.05 + hash(x + y * 1.9) * 0.8, dreh, FARN[Math.floor(hash(x * 2.3 + y) * FARN.length)]]); n.farn++; }
+      if (w < 0.74) { kt.farn.push([x, y, z, 0.72 + hash(x + y * 1.9) * 0.5, dreh, FARN[Math.floor(hash(x * 2.3 + y) * FARN.length)]]); n.farn++; }
       else if (w < 0.945) { kt.jung.push([x, y, z, 0.8 + hash(x * 1.1 + y) * 1.4, dreh, JUNGLAUB ? JUNGLAUB[Math.floor(hash(x + y * 3.1) * JUNGLAUB.length)] : 0, RINDE[Math.floor(hash(x * 5.1) * RINDE.length)]]); n.jung++; }
       else { kt.holz.push([x, y, z, 1.4 + hash(x * 2.7 + y) * 2.2, dreh, RINDE[Math.floor(hash(y * 5.1) * RINDE.length)]]); n.holz++; }
     }
@@ -26717,16 +26720,40 @@ function unterholzBauen(belegt, R, deckung) {
      waren dieselben Instanzen sauber gruen). Mit zwei gegenlaeufigen Dreiecken und der normalen
      Rueckseiten-Entfernung bleibt aus jeder Blickrichtung genau eines stehen - und das ist von
      oben beleuchtet, so wie Laub aussehen soll. Kostet 12 statt 6 Dreiecke je Horst. */
+  /* 🔴 28.12.2026, zweiter Anlauf. Andreas: „das mit dem Wald ist echt ein Problem."
+     Sein Bild vom 5.7., 06:12 Uhr zeigte goldbraune Teller statt gruener Farne. Gemessen:
+
+       Form im Spiel:  1,39 bis 2,43 m BREIT, nur 0,47 bis 0,83 m HOCH
+       Normalen:       ALLE (0,1,0)
+
+     Zwei Fehler aus dem ersten Anlauf von heute frueh, beide hier behoben.
+
+     1. Ein Adlerfarn ist HOCH, nicht breit - etwa 0,6 bis 1,5 m, und ungefaehr so breit wie
+        hoch. Meine Wedel griffen dreimal so weit aus, wie sie hoch standen: flache Teller,
+        die von oben wie Palmwedel aussehen. Jetzt steht der Wedel auf.
+
+     2. Alle Normalen zeigten nach oben. Das war der Notnagel gegen die schwarzen Wedel - und
+        er kostet die Form: eine Flaeche mit Normale (0,1,0) nimmt das HemisphereLight voll
+        ab, egal wie sie steht. Morgens ist der Himmel warm (das DirectionalLight stand auf
+        ffd3a9), also wurden gruene Farne golden. Jetzt traegt jedes Dreieck seine ECHTE
+        Flaechennormale und die gegenlaeufige Kopie die negative davon. Damit ist auch der
+        Umlaufsinn sauber geloest statt uebertuencht: von vorn wie von hinten stimmt das Licht. */
   var fg = new THREE.BufferGeometry(), fp = [], fn = [];
   for (var wi = 0; wi < 6; wi++) {
     var a = wi * 1.047 + hash(wi * 3.7) * 0.5, rx = Math.cos(a), rz = Math.sin(a), tx = -rz, tz = rx;
-    var L = 0.62 + (wi % 3) * 0.2, hh = 0.34 + (wi % 2) * 0.16;
-    var A = [rx * 0.06 + tx * 0.17, 0.05, rz * 0.06 + tz * 0.17];
-    var B = [rx * 0.06 - tx * 0.17, 0.05, rz * 0.06 - tz * 0.17];
+    var L = 0.26 + (wi % 3) * 0.07;            // wie weit der Wedel ausgreift (war 0,62-1,02)
+    var hh = 0.78 + (wi % 2) * 0.30;           // wie hoch er steht (war 0,34-0,50)
+    var A = [rx * 0.05 + tx * 0.13, 0.04, rz * 0.05 + tz * 0.13];
+    var B = [rx * 0.05 - tx * 0.13, 0.04, rz * 0.05 - tz * 0.13];
     var C = [rx * L, hh, rz * L];
+    var ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2];
+    var vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var ln = Math.hypot(nx, ny, nz) || 1; nx /= ln; ny /= ln; nz /= ln;
     fp.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]);
+    fn.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
     fp.push(B[0], B[1], B[2], A[0], A[1], A[2], C[0], C[1], C[2]);
-    for (var q = 0; q < 6; q++) fn.push(0, 1, 0);
+    fn.push(-nx, -ny, -nz, -nx, -ny, -nz, -nx, -ny, -nz);
   }
   fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
   fg.setAttribute('normal', new THREE.Float32BufferAttribute(fn, 3));
@@ -34066,7 +34093,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'ad69c2fa', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '7f51bdb3', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
