@@ -26636,9 +26636,11 @@ function unterholzNeuSaeen() {
 function jahreszeitPruefen() {                 // aus der Spielschleife, vergleicht eine Zahl
   var m = new Date(himmelsZeit()).getMonth();
   if (m === JAHRESZEIT_MONAT) return;
-  var erster = JAHRESZEIT_MONAT < 0;
+  /* Kein Sonderfall mehr fuer den ersten Lauf: genau der war das Loch. Steht JAHRESZEIT_MONAT
+     noch auf -1, ist die Vegetation noch gar nicht gebaut - dann ist nichts zu tun. Sonst
+     wird verglichen, auch beim allerersten Durchgang. */
+  if (JAHRESZEIT_MONAT < 0) return;
   JAHRESZEIT_MONAT = m;
-  if (erster) return;                          // beim Weltaufbau steht schon alles in der richtigen Jahreszeit
   try { baeumeNeuZeichnen(); } catch (e) { schleifeFehler('jahreszeit-baeume', e); }
   try { unterholzNeuSaeen(); } catch (e) { schleifeFehler('jahreszeit-unterholz', e); }
   try { grasBauen(null); } catch (e) { schleifeFehler('jahreszeit-gras', e); }
@@ -34064,7 +34066,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '6942f7d9', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'ad69c2fa', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
@@ -34210,7 +34212,14 @@ Promise.all([laden(BODEN), laden(KATLAS), laden(BATLAS), FATLAS ? laden(FATLAS) 
     szene.add(PUPPE.gruppe);
   }
   weltLaden('uhr'); stadtStarten();
-  brunnenBauen(); gaertenBauen(); grasBauen(b[0]); torwegeBauen(); if (EPOCHE !== 1400) torbauBauen(); kramBauen(); schornsteineBauen(); kramWegLaden(); kirchhofBauen(); berufeDraussenBauen(); holzBauen(); steinBauen(); kleiderFarben(); leuteAufstellen(); werkstattBeschriften(); brunnenVerteilen(); schultheissenAufstellen(); faehreBauen(); versteckeBauen(); weltLaden('ort'); einfStarten(); gangBauen(); kammerLaden();
+  brunnenBauen(); gaertenBauen(); grasBauen(b[0]);
+  /* 🔴 28.12.2026, Andreas: „leider wirkt der Wald wie abgerodet. Schau mal auf den Monat."
+     Sein Bild zeigte den 4.7.1400 - und darunter Unterholz in Winterbraun. Gemessen: ohne
+     datum= in der URL startet das Spiel am ECHTEN Kalendertag (es war der 28.12.), die Welt
+     entsteht also im Dezember. Springt die Uhr danach auf Juli, hielt jahreszeitPruefen()
+     den ersten Lauf fuer den Weltaufbau und baute NICHTS neu: Sommerdatum, Winterpflanzen.
+     Darum merken wir uns hier, in welchem Monat tatsaechlich gewachsen ist. */
+  JAHRESZEIT_MONAT = new Date(himmelsZeit()).getMonth(); torwegeBauen(); if (EPOCHE !== 1400) torbauBauen(); kramBauen(); schornsteineBauen(); kramWegLaden(); kirchhofBauen(); berufeDraussenBauen(); holzBauen(); steinBauen(); kleiderFarben(); leuteAufstellen(); werkstattBeschriften(); brunnenVerteilen(); schultheissenAufstellen(); faehreBauen(); versteckeBauen(); weltLaden('ort'); einfStarten(); gangBauen(); kammerLaden();
   if (BURGRUNDGANG && BURGEINGANG) {
     var eingang = BURGEINGANG;
     var start = eingang.start.clone().addScaledVector(eingang.richtung, -2.15);
