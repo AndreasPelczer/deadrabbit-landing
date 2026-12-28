@@ -26517,9 +26517,42 @@ function baeumeWachsen(nurRechnen) {
 }
 function baeumeNeuZeichnen() {
   (WALD_MESHES || []).forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
-  for (var ki = WALD_KACHELN.length - 1; ki >= 0; ki--) if (!WALD_KACHELN[ki].strauch) WALD_KACHELN.splice(ki, 1);   // nur die Baumkacheln gehören zu den eben entfernten Meshes;
+  for (var ki = WALD_KACHELN.length - 1; ki >= 0; ki--) if (!WALD_KACHELN[ki].strauch && !WALD_KACHELN[ki].unterholz) WALD_KACHELN.splice(ki, 1);   // nur die Baumkacheln gehören zu den eben entfernten Meshes;
+  // 28.12.: unterholz genauso ausgenommen wie strauch - sonst flogen seine Kacheln aus der Liste, waehrend die Meshes in der Szene stehen blieben: unsichtbar gewordenes Unterholz, das keiner mehr ein- oder ausschaltet.
   // die Strauchkacheln bleiben stehen – würden sie mit weggeworfen, blieben ihre Hecken beim Jahreswechsel still auf dem letzten Sichtbarkeitszustand hängen.
   WALD_MESHES = baumSatz(WALD_WUCHS, true);
+}
+/* 28.12.2026, Andreas: „Wenn ich mit u einen zeitsprung mache, von Winter in Sommer, dann
+   bleiben die Baeume ohne Blaetter."
+
+   Stimmt, und es betraf die ganze Vegetation. zeitmaschine() setzt nur UHR.t - gebaut wird
+   nichts neu. Geprueft wurde bisher allein baeumeJahrPruefen(), und das vergleicht nur das
+   JAHR. Ein Sprung vom 15.1. auf den 16.7. desselben Jahres loeste darum gar nichts aus:
+   Baeume kahl, Unterholz in Winterbraun, Gras in Winterfarben - mitten im Hochsommer.
+
+   Das traf auch den normalen Lauf der Zeit: spielt man ueber einen Monatswechsel hinweg,
+   blieb das Laub stehen, wie es am 1. des alten Monats war. Nur zum Jahreswechsel wurde
+   aufgeraeumt. Jetzt haengt es am Monat, und damit an genau der Zahl, aus der laubFarben(),
+   die Farnfarben und die Grasfarben ihre Jahreszeit ziehen. */
+var JAHRESZEIT_MONAT = -1;
+function unterholzNeuSaeen() {
+  var wb = window.__waldboden; if (!wb || !wb.belegt) return;
+  for (var i = WALD_KACHELN.length - 1; i >= 0; i--) {
+    var k = WALD_KACHELN[i]; if (!k.unterholz) continue;
+    k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
+    WALD_KACHELN.splice(i, 1);
+  }
+  unterholzBauen(wb.belegt, wb.raster, wb.deckung);
+}
+function jahreszeitPruefen() {                 // aus der Spielschleife, vergleicht eine Zahl
+  var m = new Date(himmelsZeit()).getMonth();
+  if (m === JAHRESZEIT_MONAT) return;
+  var erster = JAHRESZEIT_MONAT < 0;
+  JAHRESZEIT_MONAT = m;
+  if (erster) return;                          // beim Weltaufbau steht schon alles in der richtigen Jahreszeit
+  try { baeumeNeuZeichnen(); } catch (e) { schleifeFehler('jahreszeit-baeume', e); }
+  try { unterholzNeuSaeen(); } catch (e) { schleifeFehler('jahreszeit-unterholz', e); }
+  try { grasBauen(null); } catch (e) { schleifeFehler('jahreszeit-gras', e); }
 }
 function baeumeJahrPruefen() {                 // aus der Spielschleife, prüft nur eine Zahl
   if (!WALD_WUCHS || EPOCHE !== 1400) return;
@@ -28697,6 +28730,12 @@ function brunnenBauen() { zusatzBrunnen();                       // um 1400: Zie
 // 🔴 ANNAHME: Dichte und Arten sind Spielwerte (typische Ruderal- und Wiesenflora Mainfrankens, nicht kartiert).
 var GRAS = [], GRAS_KACHEL = 50;
 function grasBauen(bodenBild) {
+  /* 28.12.2026: das Bodenbild merken und vorher aufraeumen, damit sich das Gras zur neuen
+     Jahreszeit neu saeen laesst - vorher ging grasBauen nur EINMAL, beim Weltaufbau. */
+  if (bodenBild) grasBauen.bild = bodenBild; else bodenBild = grasBauen.bild;
+  if (!bodenBild) return;
+  GRAS.forEach(function (k) { szene.remove(k.g); k.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); });
+  GRAS.length = 0;
   var c = document.createElement('canvas'); c.width = B.b; c.height = B.h; var g = c.getContext('2d'); g.drawImage(bodenBild, 0, 0); var px = g.getImageData(0, 0, B.b, B.h).data;
   function gruen(x, y) { var u = Math.floor(bu(x)), v = Math.floor(bv(y)); if (u < 0 || v < 0 || u >= B.b || v >= B.h) return false; var i = (v * B.b + u) * 4; return px[i + 1] > px[i] + 14 && px[i + 1] > px[i + 2] + 14; }
   var garten = {}; ((GAERTEN && GAERTEN.gaerten) || []).forEach(function (gt) { gt.zellen.forEach(function (z) { garten[Math.floor(z[0]) + ',' + Math.floor(z[1])] = 1; }); });
@@ -32782,7 +32821,7 @@ function wegNameWeiter() {                       // betritt man einen benannten 
   WEGNAME.auf = auf; }
 function leuteBewegen(dt) {
   try { blWeiter(); } catch (e) { schleifeFehler('bauleiter', e); }
-  tagesablaufWeiter(dt); if (!BURGWEG.gebaut) try { burgwegBauen(); } catch (e) { schleifeFehler('burgweg', e); } try { erbWeiter(); } catch (e) { schleifeFehler('erbhaus', e); } try { winterWeiter(dt); } catch (e) { schleifeFehler('winter', e); } try { if (window.Winter) maineisWeiter(dt); } catch (e) { schleifeFehler('maineis', e); } if (SCHNEEBAELLE.length) try { schneeballWeiter(dt); } catch (e) { schleifeFehler('schneeball', e); } abstandHalten(); fxWeiter(dt); wegNameWeiter(); wegweiserWeiter(dt); torfeuerWeiter(); rauchWeiter(dt); schlotSichtWeiter(); reitenWeiter(dt); junkerWeiter(dt); hufschmiedWeiter(dt); boteWeiter(dt); angelnWeiter(dt); waldKachelnWeiter(); baeumeJahrPruefen(); KARREN_NAH = TAGESLEUTE.filter(function (q) { return q.karrenXY && P.t - q.karrenXY[2] < 0.5 && q.weg && !q.ankunft; }).map(function (q) { return q.karrenXY; }); hausstandWeiter(dt); kindWeiter(dt); generationWeiter(dt); spielleuteWeiter(dt); klopfWeiter(dt); hochzeitWeiter(dt); laendeLebenWeiter(dt); familienWeiter(dt); stadtbuchWeiter(dt); lehreWeiter(dt); kammerHinweisWeiter(); essenAngebotWeiter(); aushaengerWeiter(); marktWeiter(dt); schiffeWeiter(dt); onkelWeiter(); einfWeiter(dt); gangWeiter(); codexWeiter(dt); holzWeiter(dt); hinstellenWeiter(); spinnWeiter(dt); try { reibenWeiter(dt); } catch (e) { schleifeFehler('farben', e); } try { webenWeiter(dt); zuhauseWeiter(); haftWeiter(dt); dorfWeiter(dt); wirtshausWeiter(); } catch (e) { schleifeFehler('zuhause', e); } steinWeiter(dt); kaiWeiter(dt); treppeWeiter(); gsWeiter(); sprungWeiter(); lageWeiter(); flutWeiter(); ereignisWeiter(dt); leseWeiter(dt); berufeWeiter(dt); rumtreiberWeiter(dt); brunnenZeigen(); gaertenZeigen(); roggenZeigen(); stadtmauerReliefZeigen(); grasZeigen(); garkuecheWeiter(dt); zehntWeiter(dt); jagdWeiter(dt); dachRufe(); briefWeiter(); nassWeiter(dt); schornsteinRauch(dt); faehreWeiter(dt); tonWeiter(dt); tuerenUndLaeden(dt); tiereBewegen(dt); hungerWeiter(); schaetzeZeigen(); kinderSpielen(dt);
+  tagesablaufWeiter(dt); if (!BURGWEG.gebaut) try { burgwegBauen(); } catch (e) { schleifeFehler('burgweg', e); } try { erbWeiter(); } catch (e) { schleifeFehler('erbhaus', e); } try { winterWeiter(dt); } catch (e) { schleifeFehler('winter', e); } try { if (window.Winter) maineisWeiter(dt); } catch (e) { schleifeFehler('maineis', e); } if (SCHNEEBAELLE.length) try { schneeballWeiter(dt); } catch (e) { schleifeFehler('schneeball', e); } abstandHalten(); fxWeiter(dt); wegNameWeiter(); wegweiserWeiter(dt); torfeuerWeiter(); rauchWeiter(dt); schlotSichtWeiter(); reitenWeiter(dt); junkerWeiter(dt); hufschmiedWeiter(dt); boteWeiter(dt); angelnWeiter(dt); waldKachelnWeiter(); baeumeJahrPruefen(); jahreszeitPruefen(); KARREN_NAH = TAGESLEUTE.filter(function (q) { return q.karrenXY && P.t - q.karrenXY[2] < 0.5 && q.weg && !q.ankunft; }).map(function (q) { return q.karrenXY; }); hausstandWeiter(dt); kindWeiter(dt); generationWeiter(dt); spielleuteWeiter(dt); klopfWeiter(dt); hochzeitWeiter(dt); laendeLebenWeiter(dt); familienWeiter(dt); stadtbuchWeiter(dt); lehreWeiter(dt); kammerHinweisWeiter(); essenAngebotWeiter(); aushaengerWeiter(); marktWeiter(dt); schiffeWeiter(dt); onkelWeiter(); einfWeiter(dt); gangWeiter(); codexWeiter(dt); holzWeiter(dt); hinstellenWeiter(); spinnWeiter(dt); try { reibenWeiter(dt); } catch (e) { schleifeFehler('farben', e); } try { webenWeiter(dt); zuhauseWeiter(); haftWeiter(dt); dorfWeiter(dt); wirtshausWeiter(); } catch (e) { schleifeFehler('zuhause', e); } steinWeiter(dt); kaiWeiter(dt); treppeWeiter(); gsWeiter(); sprungWeiter(); lageWeiter(); flutWeiter(); ereignisWeiter(dt); leseWeiter(dt); berufeWeiter(dt); rumtreiberWeiter(dt); brunnenZeigen(); gaertenZeigen(); roggenZeigen(); stadtmauerReliefZeigen(); grasZeigen(); garkuecheWeiter(dt); zehntWeiter(dt); jagdWeiter(dt); dachRufe(); briefWeiter(); nassWeiter(dt); schornsteinRauch(dt); faehreWeiter(dt); tonWeiter(dt); tuerenUndLaeden(dt); tiereBewegen(dt); hungerWeiter(); schaetzeZeigen(); kinderSpielen(dt);
   kamera.updateMatrixWorld(); SICHT.m.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); SICHT.kegel.setFromProjectionMatrix(SICHT.m);
   SICHT.takt += dt; var neuPruefen = SICHT.takt > 0.05; if (neuPruefen) SICHT.takt = 0; var tick = Math.floor(P.t * 20);
   SICHT.stat.voll = 0; SICHT.stat.einfach = 0;
@@ -33935,7 +33974,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '812e249d', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'c207d821', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
