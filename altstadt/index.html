@@ -25429,6 +25429,8 @@ var WELTREGLER = (function () {
       name: 'Codex\u2019 Schaustuecke', hilfe: 'Drei Einzelstuecke aus dem Werkstattbuch, von Hand in die Welt gesetzt: Pflasterflicken am Markt, Sandsteinstufen am Hang, Misthaufen im Hinterhof. Die grossen Katalogstuecke (Acker, Karrenweg, Wiese) kosten 7.900 bis 21.800 Dreiecke je m2 und taugen nur als Vorlage - diese drei sind klein genug, um einzeln dazustehen.' },
     { k: 'schaustueckeSicht', standard: 60, min: 15, max: 300, schritt: 5, einheit: 'm',
       name: 'Schaustuecke sichtbar bis', hilfe: 'Jedes Stueck haengt in der Sichtweiten-Kachelung wie das Unterholz: weiter weg wird es abgeschaltet und kostet nichts.' },
+    { k: 'umlandSaisonSicht', standard: 700, min: 100, max: 3000, schritt: 50, einheit: 'm',
+      name: 'Umlandbaeume neu belaubt bis', hilfe: 'Beim Jahreszeitwechsel werden Codex\u2019 Eichen, Buchen und Birken neu gebaut - alle 87.911 auf einmal kosten 7,7 Sekunden Standbild. Bis hierher passiert es sofort, weiter draussen erst, wenn man hinkommt.' },
     { k: 'unterholzSicht', standard: 95, min: 25, max: 500, schritt: 5, einheit: 'm',
       name: 'Unterholz sichtbar bis', hilfe: 'Knie- bis hufthoch - weiter weg sieht man davon ohnehin nichts, und jeder Meter mehr kostet.' },
     { k: 'waldGras', standard: 0.3, min: 0, max: 1, schritt: 0.05, einheit: 'Anteil',
@@ -26647,6 +26649,43 @@ function baeumeNeuZeichnen() {
    aufgeraeumt. Jetzt haengt es am Monat, und damit an genau der Zahl, aus der laubFarben(),
    die Farnfarben und die Grasfarben ihre Jahreszeit ziehen. */
 var JAHRESZEIT_MONAT = -1;
+var UMLAND_BAUMLISTE = null;
+function umlandSaison() {                // dieselbe Einteilung, die Codex' Modelle kennen
+  var m = new Date(himmelsZeit()).getMonth(), laub = laubFarben(m);
+  return !laub ? 'winter' : m < 4 ? 'fruehling' : m >= 9 ? 'herbst' : m === 8 ? 'spaetsommer' : 'sommer';
+}
+function umlandBaeumeBauen(nurTeil) {    // baut Codex' Modelle in der Jahreszeit von JETZT
+  if (!UMLAND_BAUMLISTE) return 0;
+  var liste = nurTeil || UMLAND_BAUMLISTE, vorher = WALD_KACHELN.length, saison = umlandSaison();
+  baumSatz(liste, false);
+  for (var i = vorher; i < WALD_KACHELN.length; i++) { WALD_KACHELN[i].umland = true; WALD_KACHELN[i].saison = saison; }
+  return WALD_KACHELN.length - vorher;
+}
+/* 🔴 Nur bauen, was man sieht. Ein kompletter Umbau aller 87.911 Umlandbaeume kostet gemessen
+   7,7 Sekunden - das waere ein Standbild mitten im Spiel, jedes Mal wenn ein Monat umspringt.
+   Also werden nur die Kacheln in Sichtweite sofort erneuert; die fernen behalten ihre alte
+   Jahreszeit und werden nachgezogen, sobald man ihnen naeher kommt (umlandNachziehen aus der
+   Spielschleife). Auf 700 m Entfernung sieht niemand, ob eine Buche Blaetter hat. */
+function umlandBaeumeNeu() {
+  if (!UMLAND_BAUMLISTE) return 0;
+  var saison = umlandSaison(), nah = [];
+  for (var i = WALD_KACHELN.length - 1; i >= 0; i--) {
+    var k = WALD_KACHELN[i]; if (!k.umland || k.saison === saison) continue;
+    if (Math.hypot(k.x - P.x, k.y - P.y) - k.r > WELTREGLER.umlandSaisonSicht) continue;
+    k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
+    WALD_KACHELN.splice(i, 1);
+    nah.push(k);
+  }
+  if (!nah.length) return 0;
+  var teil = UMLAND_BAUMLISTE.filter(function (b) {
+    return nah.some(function (k) { return Math.hypot(b.x - k.x, b.y - k.y) <= k.r + 1; }); });
+  return teil.length ? umlandBaeumeBauen(teil) : 0;
+}
+function umlandNachziehen() {            // aus der Spielschleife, selten
+  umlandNachziehen.t = (umlandNachziehen.t || 0) + 1;
+  if (umlandNachziehen.t % 120) return;
+  umlandBaeumeNeu();
+}
 function unterholzNeuSaeen() {
   var wb = window.__waldboden; if (!wb || !wb.belegt) return;
   for (var i = WALD_KACHELN.length - 1; i >= 0; i--) {
@@ -26665,6 +26704,7 @@ function jahreszeitPruefen() {                 // aus der Spielschleife, verglei
   if (JAHRESZEIT_MONAT < 0) return;
   JAHRESZEIT_MONAT = m;
   try { baeumeNeuZeichnen(); } catch (e) { schleifeFehler('jahreszeit-baeume', e); }
+  try { umlandBaeumeNeu(); } catch (e) { schleifeFehler('jahreszeit-umland', e); }
   try { unterholzNeuSaeen(); } catch (e) { schleifeFehler('jahreszeit-unterholz', e); }
   try { grasBauen(null); } catch (e) { schleifeFehler('jahreszeit-gras', e); }
 }
@@ -27657,7 +27697,18 @@ function umlandBauen() {                        // Felder, Wiesen, Wald an den H
   var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); gg.computeVertexNormals();
   var m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; szene.add(m);
   // Wald: Bäume an den Hängen (Nadel- und Laubbäume aus Grundformen, Herbstfarben im Oktober), nur außerhalb der Stadtkarte
-  baumSatz(birkenGruppieren(baeume.map(function (b, k) { return { x: b[0], y: b[1], z: umlandHoehe(b[0], b[1]), art: hash(k * 7.1) < 0.6 ? 'tanne' : hash(b[0] * .53 + b[1] * .37) < .14 ? 'eiche' : hash(b[0] * .29 - b[1] * .41) < .17 ? 'buche' : 'laub', h: WELTREGLER.baumHoeheMin + hash(k * 2.3) * WELTREGLER.baumHoeheSpanne }; }), 58, 34), false);
+  /* 🔴 28.12.2026, Andreas: „ihr behandelt die Arbeitsstuecke von Codex immer wie Fremdkoerper."
+     Er hat recht, und das hier war der Fall. Codex' Eiche, Buche und Birke KOENNEN Jahreszeiten -
+     bauen(detail, saison) kennt fruehling, sommer, spaetsommer, herbst und winter. baumSatz ruft
+     das auch richtig auf, mit dem Monat von genau jetzt. Nur: dieser Aufruf passiert EINMAL, beim
+     Weltbau, und der laeuft am echten Kalendertag. Am 28.12. entsteht die Welt also im Dezember,
+     und 'winter' heisst bei diesen Modellen kahl. Danach wurde nie wieder gebaut: meine eigene
+     Jahreszeitmechanik (jahreszeitPruefen) kannte nur WALD_WUCHS und hat Codex' Schnittstelle
+     nie angerufen. Gemessen in der Dezember-Welt: 39.394 gruene / 32.794 braune Instanzen, und
+     nach dem Sprung in den Juli auf die Instanz dieselben Zahlen.
+     Jetzt wird die Liste gemerkt, damit umlandBaeumeNeu() denselben Weg noch einmal gehen kann. */
+  UMLAND_BAUMLISTE = birkenGruppieren(baeume.map(function (b, k) { return { x: b[0], y: b[1], z: umlandHoehe(b[0], b[1]), art: hash(k * 7.1) < 0.6 ? 'tanne' : hash(b[0] * .53 + b[1] * .37) < .14 ? 'eiche' : hash(b[0] * .29 - b[1] * .41) < .17 ? 'buche' : 'laub', h: WELTREGLER.baumHoeheMin + hash(k * 2.3) * WELTREGLER.baumHoeheSpanne }; }), 58, 34);
+  umlandBaeumeBauen();
   heckenstraeucherWaldrand(baeume, 85, umlandHoehe, function (x, y) {
     return !inG(x, y, 1) && !umlandWasser(x, y) && !amWeg(x, y, 7) && !imRoggenfeld(x, y, 2);
   }, 0);
@@ -32963,7 +33014,7 @@ function wegNameWeiter() {                       // betritt man einen benannten 
   WEGNAME.auf = auf; }
 function leuteBewegen(dt) {
   try { blWeiter(); } catch (e) { schleifeFehler('bauleiter', e); }
-  tagesablaufWeiter(dt); if (!BURGWEG.gebaut) try { burgwegBauen(); } catch (e) { schleifeFehler('burgweg', e); } try { erbWeiter(); } catch (e) { schleifeFehler('erbhaus', e); } try { winterWeiter(dt); } catch (e) { schleifeFehler('winter', e); } try { if (window.Winter) maineisWeiter(dt); } catch (e) { schleifeFehler('maineis', e); } if (SCHNEEBAELLE.length) try { schneeballWeiter(dt); } catch (e) { schleifeFehler('schneeball', e); } abstandHalten(); fxWeiter(dt); wegNameWeiter(); wegweiserWeiter(dt); torfeuerWeiter(); rauchWeiter(dt); schlotSichtWeiter(); reitenWeiter(dt); junkerWeiter(dt); hufschmiedWeiter(dt); boteWeiter(dt); angelnWeiter(dt); waldKachelnWeiter(); baeumeJahrPruefen(); jahreszeitPruefen(); KARREN_NAH = TAGESLEUTE.filter(function (q) { return q.karrenXY && P.t - q.karrenXY[2] < 0.5 && q.weg && !q.ankunft; }).map(function (q) { return q.karrenXY; }); hausstandWeiter(dt); kindWeiter(dt); generationWeiter(dt); spielleuteWeiter(dt); klopfWeiter(dt); hochzeitWeiter(dt); laendeLebenWeiter(dt); familienWeiter(dt); stadtbuchWeiter(dt); lehreWeiter(dt); kammerHinweisWeiter(); essenAngebotWeiter(); aushaengerWeiter(); marktWeiter(dt); schiffeWeiter(dt); onkelWeiter(); einfWeiter(dt); gangWeiter(); codexWeiter(dt); holzWeiter(dt); hinstellenWeiter(); spinnWeiter(dt); try { reibenWeiter(dt); } catch (e) { schleifeFehler('farben', e); } try { webenWeiter(dt); zuhauseWeiter(); haftWeiter(dt); dorfWeiter(dt); wirtshausWeiter(); } catch (e) { schleifeFehler('zuhause', e); } steinWeiter(dt); kaiWeiter(dt); treppeWeiter(); gsWeiter(); sprungWeiter(); lageWeiter(); flutWeiter(); ereignisWeiter(dt); leseWeiter(dt); berufeWeiter(dt); rumtreiberWeiter(dt); brunnenZeigen(); gaertenZeigen(); roggenZeigen(); stadtmauerReliefZeigen(); grasZeigen(); garkuecheWeiter(dt); zehntWeiter(dt); jagdWeiter(dt); dachRufe(); briefWeiter(); nassWeiter(dt); schornsteinRauch(dt); faehreWeiter(dt); tonWeiter(dt); tuerenUndLaeden(dt); tiereBewegen(dt); hungerWeiter(); schaetzeZeigen(); kinderSpielen(dt);
+  tagesablaufWeiter(dt); if (!BURGWEG.gebaut) try { burgwegBauen(); } catch (e) { schleifeFehler('burgweg', e); } try { erbWeiter(); } catch (e) { schleifeFehler('erbhaus', e); } try { winterWeiter(dt); } catch (e) { schleifeFehler('winter', e); } try { if (window.Winter) maineisWeiter(dt); } catch (e) { schleifeFehler('maineis', e); } if (SCHNEEBAELLE.length) try { schneeballWeiter(dt); } catch (e) { schleifeFehler('schneeball', e); } abstandHalten(); fxWeiter(dt); wegNameWeiter(); wegweiserWeiter(dt); torfeuerWeiter(); rauchWeiter(dt); schlotSichtWeiter(); reitenWeiter(dt); junkerWeiter(dt); hufschmiedWeiter(dt); boteWeiter(dt); angelnWeiter(dt); waldKachelnWeiter(); baeumeJahrPruefen(); jahreszeitPruefen(); umlandNachziehen(); KARREN_NAH = TAGESLEUTE.filter(function (q) { return q.karrenXY && P.t - q.karrenXY[2] < 0.5 && q.weg && !q.ankunft; }).map(function (q) { return q.karrenXY; }); hausstandWeiter(dt); kindWeiter(dt); generationWeiter(dt); spielleuteWeiter(dt); klopfWeiter(dt); hochzeitWeiter(dt); laendeLebenWeiter(dt); familienWeiter(dt); stadtbuchWeiter(dt); lehreWeiter(dt); kammerHinweisWeiter(); essenAngebotWeiter(); aushaengerWeiter(); marktWeiter(dt); schiffeWeiter(dt); onkelWeiter(); einfWeiter(dt); gangWeiter(); codexWeiter(dt); holzWeiter(dt); hinstellenWeiter(); spinnWeiter(dt); try { reibenWeiter(dt); } catch (e) { schleifeFehler('farben', e); } try { webenWeiter(dt); zuhauseWeiter(); haftWeiter(dt); dorfWeiter(dt); wirtshausWeiter(); } catch (e) { schleifeFehler('zuhause', e); } steinWeiter(dt); kaiWeiter(dt); treppeWeiter(); gsWeiter(); sprungWeiter(); lageWeiter(); flutWeiter(); ereignisWeiter(dt); leseWeiter(dt); berufeWeiter(dt); rumtreiberWeiter(dt); brunnenZeigen(); gaertenZeigen(); roggenZeigen(); stadtmauerReliefZeigen(); grasZeigen(); garkuecheWeiter(dt); zehntWeiter(dt); jagdWeiter(dt); dachRufe(); briefWeiter(); nassWeiter(dt); schornsteinRauch(dt); faehreWeiter(dt); tonWeiter(dt); tuerenUndLaeden(dt); tiereBewegen(dt); hungerWeiter(); schaetzeZeigen(); kinderSpielen(dt);
   kamera.updateMatrixWorld(); SICHT.m.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); SICHT.kegel.setFromProjectionMatrix(SICHT.m);
   SICHT.takt += dt; var neuPruefen = SICHT.takt > 0.05; if (neuPruefen) SICHT.takt = 0; var tick = Math.floor(P.t * 20);
   SICHT.stat.voll = 0; SICHT.stat.einfach = 0;
@@ -34116,7 +34167,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'eefa380a', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '97173d19', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
