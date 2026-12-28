@@ -25431,6 +25431,8 @@ var WELTREGLER = (function () {
       name: 'Schaustuecke sichtbar bis', hilfe: 'Jedes Stueck haengt in der Sichtweiten-Kachelung wie das Unterholz: weiter weg wird es abgeschaltet und kostet nichts.' },
     { k: 'umlandSaisonSicht', standard: 700, min: 100, max: 3000, schritt: 50, einheit: 'm',
       name: 'Umlandbaeume neu belaubt bis', hilfe: 'Beim Jahreszeitwechsel werden Codex\u2019 Eichen, Buchen und Birken neu gebaut - alle 87.911 auf einmal kosten 7,7 Sekunden Standbild. Bis hierher passiert es sofort, weiter draussen erst, wenn man hinkommt.' },
+    { k: 'umlandSaisonSchub', standard: 4, min: 1, max: 40, schritt: 1, einheit: 'Kacheln',
+      name: 'Jahreszeit nachziehen je Schub', hilfe: 'Nach dem Jahreszeitwechsel werden die entfernten Waldkacheln Stueck fuer Stueck nachgezogen, die naechsten zuerst. Mehr je Schub heisst schneller fertig, aber groessere Ruckler.' },
     { k: 'unterholzSicht', standard: 95, min: 25, max: 500, schritt: 5, einheit: 'm',
       name: 'Unterholz sichtbar bis', hilfe: 'Knie- bis hufthoch - weiter weg sieht man davon ohnehin nichts, und jeder Meter mehr kostet.' },
     { k: 'waldGras', standard: 0.3, min: 0, max: 1, schritt: 0.05, einheit: 'Anteil',
@@ -26666,25 +26668,40 @@ function umlandBaeumeBauen(nurTeil) {    // baut Codex' Modelle in der Jahreszei
    Also werden nur die Kacheln in Sichtweite sofort erneuert; die fernen behalten ihre alte
    Jahreszeit und werden nachgezogen, sobald man ihnen naeher kommt (umlandNachziehen aus der
    Spielschleife). Auf 700 m Entfernung sieht niemand, ob eine Buche Blaetter hat. */
-function umlandBaeumeNeu() {
+function umlandBaeumeNeu(maxKacheln) {
   if (!UMLAND_BAUMLISTE) return 0;
-  var saison = umlandSaison(), nah = [];
-  for (var i = WALD_KACHELN.length - 1; i >= 0; i--) {
-    var k = WALD_KACHELN[i]; if (!k.umland || k.saison === saison) continue;
-    if (Math.hypot(k.x - P.x, k.y - P.y) - k.r > WELTREGLER.umlandSaisonSicht) continue;
-    k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
-    WALD_KACHELN.splice(i, 1);
-    nah.push(k);
-  }
-  if (!nah.length) return 0;
+  var saison = umlandSaison(), alt = [];
+  WALD_KACHELN.forEach(function (k, i) {
+    if (!k.umland || k.saison === saison) return;
+    alt.push({ i: i, k: k, d: Math.hypot(k.x - P.x, k.y - P.y) - k.r });
+  });
+  if (!alt.length) return 0;
+  alt.sort(function (a, b) { return a.d - b.d; });            // die naechsten zuerst
+  var nimm = maxKacheln ? alt.slice(0, maxKacheln)
+           : alt.filter(function (e) { return e.d <= WELTREGLER.umlandSaisonSicht; });
+  if (!nimm.length) return 0;
+  var nah = [];
+  nimm.slice().sort(function (a, b) { return b.i - a.i; }).forEach(function (e) {
+    e.k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
+    WALD_KACHELN.splice(e.i, 1);
+    nah.push(e.k);
+  });
   var teil = UMLAND_BAUMLISTE.filter(function (b) {
     return nah.some(function (k) { return Math.hypot(b.x - k.x, b.y - k.y) <= k.r + 1; }); });
   return teil.length ? umlandBaeumeBauen(teil) : 0;
 }
-function umlandNachziehen() {            // aus der Spielschleife, selten
+/* 🔴 28.12., Andreas: „gehe neben die Stadtmauer und schaue Richtung Waldenhausen. Dort stehen
+   die Baeume von denen ich rede." Gemessen von dort: 87 Kacheln im Blickfeld, davon 79 noch im
+   Winter, die naechste 933 m weg. Die Sichtgrenze von 700 m war also viel zu knapp - in diesem
+   Spiel sieht man kilometerweit ueber das Maintal.
+   Die Grenze einfach hochzudrehen bringt den 7,7-Sekunden-Haenger zurueck. Stattdessen holt
+   umlandNachziehen() nach dem ersten Schub Bild fuer Bild ein paar weitere Kacheln nach, immer
+   die naechsten zuerst. Nach wenigen Sekunden steht die ganze Landschaft in der neuen
+   Jahreszeit, ohne dass ein einziges Bild stockt. */
+function umlandNachziehen() {
   umlandNachziehen.t = (umlandNachziehen.t || 0) + 1;
-  if (umlandNachziehen.t % 120) return;
-  umlandBaeumeNeu();
+  if (umlandNachziehen.t % 20) return;
+  umlandBaeumeNeu(WELTREGLER.umlandSaisonSchub);
 }
 function unterholzNeuSaeen() {
   var wb = window.__waldboden; if (!wb || !wb.belegt) return;
@@ -34167,7 +34184,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '97173d19', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'c64f1c8c', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
