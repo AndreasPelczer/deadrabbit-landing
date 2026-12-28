@@ -28091,7 +28091,18 @@ function weltBauen(bodenBild, kBild, bBild, fBild) {
   if (FA && wand1400.p.length) { var faTex = new THREE.CanvasTexture(FA.bild); faTex.magFilter = faTex.minFilter = THREE.NearestFilter; faTex.generateMipmaps = false; var faNacht = new THREE.CanvasTexture(FA.nacht); faNacht.magFilter = faNacht.minFilter = THREE.NearestFilter; faNacht.generateMipmaps = false; var faMat = new THREE.MeshPhongMaterial({ map: faTex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: faNacht, emissiveIntensity: 0, specular: 0x080808, shininess: 4 }); window.__faMat = faMat;   // 11.10.: Phong statt Lambert – Fackel und Torfeuer leuchten die Hauswände an (Lambert rechnet nur an den Ecken der großen Wandflächen)
     if (FA.bildZu) { var tz = function (c) { var t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }; LAEDEN = { auf: faTex, aufN: faNacht, zu: tz(FA.bildZu), zuN: tz(FA.nachtZu), mat: faMat, istZu: false }; } MITTEL.add(wand1400.mesh(faMat)); }
   (function (mm) { mm.userData.schneeJa = true; MITTEL.add(mm); })(mauerB.mesh(new THREE.MeshLambertMaterial({ map: bruchTex, side: THREE.DoubleSide })));   // Stadtmauer: Schnee auf der Krone
-  burgEingangBauen(MITTEL);
+  /* 28.12.2026, Andreas: „ich habe momentan nur ein schwarzes Bild." Und zwar wirklich schwarz:
+     0 Dreiecke, Leinwand 300x150, die Spielschleife lief nie an. Ursache war EINE Zeile hier -
+     burgEingangBauen() ruft BurgEingang aus spiel/burg-eingang.js, und diese Datei wird von
+     bauen.py gar nicht eingebacken (es gibt nicht einmal einen Platzhalter dafuer). Der
+     ReferenceError riss weltBauen mit, und damit alles, was danach kommt: die ganze Burg, und
+     am Ende der Start des Spiels.
+
+     Hereingekommen mit Codex' 94c2500 ueber den main-Merge vom 28.12. Die Burg ist seine
+     Baustelle, darum wird hier nichts an seinem Code geaendert - nur abgefangen. Fehlt das
+     Modul, fehlt der Burgeingang; die Welt steht trotzdem. Ein einzelnes Modul darf nie wieder
+     das ganze Spiel mitreissen. */
+  try { burgEingangBauen(MITTEL); } catch (e) { console.warn('Burgeingang fehlt (spiel/burg-eingang.js wird nicht eingebacken):', e.message); }
   burgtorUndWirtschaftBauen(MITTEL);
   oberburgWehrgangBauen(MITTEL);
   vorburgRingmauernBauen(MITTEL);
@@ -33924,7 +33935,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '1e3219b3', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '812e249d', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
