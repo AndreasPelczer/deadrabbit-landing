@@ -25425,6 +25425,10 @@ var WELTREGLER = (function () {
       name: 'Unterholz, wie dicht', hilfe: 'Wie viele Horste je Bodenfleck, bevor das Licht gegengerechnet wird. In der vollen Luecke kommt das heraus, unter dichtem Dach nichts.' },
     { k: 'unterholzSchatten', standard: 0.9, min: 0.3, max: 2, schritt: 0.05, einheit: 'Deckung',
       name: 'Unterholz: ab wann zu dunkel', hilfe: 'Ab diesem Kronenschluss waechst unten gar nichts mehr - der Hallenwald, in dem man zwischen blanken Staemmen steht. Niedriger gesetzt gibt es mehr kahle Stellen, hoeher waechst es ueberall.' },
+    { k: 'schaustuecke', standard: 1, min: 0, max: 1, schritt: 1, einheit: 'an/aus',
+      name: 'Codex\u2019 Schaustuecke', hilfe: 'Drei Einzelstuecke aus dem Werkstattbuch, von Hand in die Welt gesetzt: Pflasterflicken am Markt, Sandsteinstufen am Hang, Misthaufen im Hinterhof. Die grossen Katalogstuecke (Acker, Karrenweg, Wiese) kosten 7.900 bis 21.800 Dreiecke je m2 und taugen nur als Vorlage - diese drei sind klein genug, um einzeln dazustehen.' },
+    { k: 'schaustueckeSicht', standard: 60, min: 15, max: 300, schritt: 5, einheit: 'm',
+      name: 'Schaustuecke sichtbar bis', hilfe: 'Jedes Stueck haengt in der Sichtweiten-Kachelung wie das Unterholz: weiter weg wird es abgeschaltet und kostet nichts.' },
     { k: 'unterholzSicht', standard: 95, min: 25, max: 500, schritt: 5, einheit: 'm',
       name: 'Unterholz sichtbar bis', hilfe: 'Knie- bis hufthoch - weiter weg sieht man davon ohnehin nichts, und jeder Meter mehr kostet.' },
     { k: 'waldGras', standard: 0.3, min: 0, max: 1, schritt: 0.05, einheit: 'Anteil',
@@ -26515,9 +26519,94 @@ function baeumeWachsen(nurRechnen) {
   if (!nurRechnen && n) baeumeNeuZeichnen();
   return n;
 }
+/* 28.12.2026, Andreas: „bau die drei kleinen ein."
+
+   Codex' Katalogstuecke sind Schaustuecke fuers Werkstattbuch, in Vitrinengroesse und zum
+   Nahbetrachten gebaut - nicht als Belag. Gemessen am 28.12.:
+
+     Karrenweg am Acker   188.856 Dr auf 5,4x2,5 m   14.261 je m2
+     Hafer-Linsen-Acker   174.520 Dr auf 3,3x2,4 m   21.768 je m2
+     Wildblumenwiese       95.630 Dr auf 3,5x3,5 m    7.887 je m2
+     Ufer Main/Tauber      39.680 Dr auf 3,8x4,1 m    2.505 je m2
+     Mischwaldboden        36.332 Dr auf 3,3x3,3 m    3.322 je m2
+     Altstadtpflaster      18.476 Dr auf 2,8x3,3 m    1.969 je m2
+     Misthaufen im Hof     12.272 Dr auf 2,8x2,4 m    1.859 je m2
+     Sandsteinstufen        5.344 Dr auf 2,1x3,1 m      833 je m2
+
+   Unser Waldboden liegt bei 0,08 Dreiecken je m2 - Faktor 272.000. Die 6.910 Dreiecke,
+   mit denen 8,6 ha Waldboden liegen, reichen beim Acker fuer 0,32 m2. Flaechig ist davon
+   also nichts zu gebrauchen; Acker, Karrenweg und Wiese taugen als Farb- und Formvorlage,
+   so wie der Waldboden und der Farn aus ihnen entstanden sind.
+
+   Die drei kleinsten sind aber Einzelstuecke, keine Belaege, und stehen hier an je einer
+   Stelle, die gemessen und nicht geraten ist: eben genug, frei begehbar, abseits der Gasse.
+
+   ACHTUNG beim Verschieben: frei(x, y) allein reicht NICHT. Es prueft Hindernisse, nicht ob
+   der Punkt IN einem Haus liegt - der erste Satz Orte lag zu zweidrittel in fremden Stuben,
+   das Pflaster mitten in der Schmiede. Gegen die Hausboxen pruefen, so wie tests/laufen.js:
+     HAEUSER.some(h => h.bb && x > h.bb[0] && x < h.bb[2] && y > h.bb[1] && y < h.bb[3])
+   Aufgefallen ist es nur am Bild, nicht an einer Zahl.
+   Ueber die Sichtweiten-Kachelung kosten sie nur, wenn man davorsteht.
+
+   Der alte Misthaufen aus Aushaenger (164 Dreiecke) bleibt, wo er steht - vor den Haeusern
+   der Ackerbuerger gibt es viele davon, und Codex' grosser waere dort 75-mal so teuer. */
+var SCHAUSTUECKE = [
+  /* 2. Satz Orte, 28.12.: der erste stand im Gelaende und ging darin unter. Jetzt an Wegen
+     und Gassen, wo man vorbeilaeuft. Alle drei fotografiert, mit der Box-Mitte rechnerisch
+     in die Bildmitte gelegt (c.project(kamera)) - sonst sucht man im Bild und raet.
+
+     Was dabei herauskam, ehrlich:
+       Misthaufen  - steht und wirkt, zwischen den Fachwerkhaeusern der Gerbergasse.
+       Stufen      - sichtbar, aber das helle Grau faellt aus der warmen Sandsteinwelt heraus.
+       Pflaster    - ging im Boden auf, wo auch immer es lag. Am 28.12. wieder entfernt.
+     Ueber den Regler 'schaustuecke' sind die verbliebenen beiden abschaltbar. */
+  /* Das Altstadtpflaster (18.476 Dr) stand hier bis 28.12. und ist RAUS, Andreas: „pflaster raus".
+     Es steht nur 11 cm ueber dem Grund, und die Altstadt ist ohnehin gepflastert - es war an
+     keiner Stelle zu sehen, auch nicht auf dem Erdweg davor. Fotografiert, bevor es ging.
+     Wieder hereinnehmen: eine Zeile in der Liste oben, Sammeln.altstadtPflaster gibt es
+     weiter. */
+  { modell: 'altstadtSandsteinstufen', x: 149, y:   7, zur: 'falllinie', was: 'Sandsteinstufen im Oberen Haag (18 Grad Gefaelle)' },
+  { modell: 'misthaufenImHof',         x: -138, y: 308, zur: 0.6,        was: 'Misthaufen im Hinterhof der Gerbergasse' }
+];
+function schaustueckeBauen() {
+  var n = { stueck: 0, dreiecke: 0, aus: [] };
+  window.__schaustuecke = n;
+  if (!WELTREGLER.schaustuecke) { n.aus.push('Regler steht auf 0'); return; }
+  if (!window.Sammeln) { n.aus.push('Sammeln fehlt'); return; }
+  SCHAUSTUECKE.forEach(function (s) {
+    var f = Sammeln[s.modell];
+    if (typeof f !== 'function') { n.aus.push(s.modell + ': keine Funktion'); return; }
+    var g; try { g = f(); } catch (e) { n.aus.push(s.modell + ': ' + e.message); return; }
+    if (!g || !g.traverse) { n.aus.push(s.modell + ': kein Objekt'); return; }
+    var v = V(s.x, s.y, bodenHoehe(s.x, s.y));
+    g.position.set(v[0], v[1], v[2]);
+    /* 'falllinie': die Drehung aus dem Gelaende rechnen statt sie einzutippen. Eine Treppe quer
+       zum Hang sieht aus wie ein hingeworfener Felsbrocken - genau so stand sie im ersten Bild. */
+    var dreh = s.zur;
+    if (dreh === 'falllinie') {
+      var gx = bodenHoehe(s.x + 2, s.y) - bodenHoehe(s.x - 2, s.y);
+      var gy = bodenHoehe(s.x, s.y + 2) - bodenHoehe(s.x, s.y - 2);
+      dreh = Math.atan2(gy, gx);                 // Richtung des staerksten Gefaelles
+      s.gerechnet = dreh;
+    }
+    g.rotation.y = dreh || 0;
+    g.visible = false;                           // die Kachelung schaltet es ein, sobald man nah ist
+    g.frustumCulled = false;
+    g.traverse(function (q) { if (!q.isMesh) return;
+      q.castShadow = false; q.receiveShadow = false;
+      var p = q.geometry.index ? q.geometry.index.count / 3 : q.geometry.attributes.position.count / 3;
+      n.dreiecke += p * (q.isInstancedMesh ? q.count : 1); });
+    szene.add(g);
+    // m: [g] - die GRUPPE selbst wird geschaltet, nicht ihre Meshes. Beim Unterholz lagen die
+    // Meshes in einer Gruppe, die niemand einschaltete: 4.871 Instanzen, 0 Dreiecke im Bild.
+    WALD_KACHELN.push({ x: s.x, y: s.y, r: 9, m: [g], schaustueck: true });
+    n.stueck++;
+  });
+  n.dreiecke = Math.round(n.dreiecke);
+}
 function baeumeNeuZeichnen() {
   (WALD_MESHES || []).forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
-  for (var ki = WALD_KACHELN.length - 1; ki >= 0; ki--) if (!WALD_KACHELN[ki].strauch && !WALD_KACHELN[ki].unterholz) WALD_KACHELN.splice(ki, 1);   // nur die Baumkacheln gehören zu den eben entfernten Meshes;
+  for (var ki = WALD_KACHELN.length - 1; ki >= 0; ki--) if (!WALD_KACHELN[ki].strauch && !WALD_KACHELN[ki].unterholz && !WALD_KACHELN[ki].schaustueck) WALD_KACHELN.splice(ki, 1);   // nur die Baumkacheln gehören zu den eben entfernten Meshes;
   // 28.12.: unterholz genauso ausgenommen wie strauch - sonst flogen seine Kacheln aus der Liste, waehrend die Meshes in der Szene stehen blieben: unsichtbar gewordenes Unterholz, das keiner mehr ein- oder ausschaltet.
   // die Strauchkacheln bleiben stehen – würden sie mit weggeworfen, blieben ihre Hecken beim Jahreswechsel still auf dem letzten Sichtbarkeitszustand hängen.
   WALD_MESHES = baumSatz(WALD_WUCHS, true);
@@ -26565,7 +26654,7 @@ function baumSatz(liste, reich) { if (liste.length <= 3000) return baumSatzBlock
 function waldKachelnWeiter() { if (!WALD_KACHELN.length) return; waldKachelnWeiter.t = (waldKachelnWeiter.t || 0) + 1; if (waldKachelnWeiter.t % 30) return;
   var sicht = Math.min(kamera.far, szene.fog ? szene.fog.far : 1e9) + 40;
   WALD_KACHELN.forEach(function (k) { var d = Math.hypot(k.x - P.x, k.y - P.y) - k.r;
-    var an = d < (k.unterholz ? WELTREGLER.unterholzSicht : k.strauch ? WELTREGLER.strauchSicht : sicht), fern = d > WELTREGLER.waldFern;   // Sträucher sind 2 m hoch und dürfen viel früher verschwinden als ein 13-m-Baum
+    var an = d < (k.schaustueck ? WELTREGLER.schaustueckeSicht : k.unterholz ? WELTREGLER.unterholzSicht : k.strauch ? WELTREGLER.strauchSicht : sicht), fern = d > WELTREGLER.waldFern;   // Sträucher sind 2 m hoch und dürfen viel früher verschwinden als ein 13-m-Baum
     k.m.forEach(function (m) { m.visible = an; if (m.fernZahl !== undefined) m.count = fern ? m.fernZahl : m.nahZahl; }); }); }   // so weit, wie man gerade sieht (Nebel je Wetter, höchstens die Kameragrenze)
 /* 28.12.2026 (Andreas: „mach das unterholz auch noch"). Die dritte Schicht. Boden und Kronendach
    standen, dazwischen war Luft - man sah zwischen den Staemmen ungehindert bis zum Waldrand durch,
@@ -28136,6 +28225,7 @@ function weltBauen(bodenBild, kBild, bBild, fBild) {
      Modul, fehlt der Burgeingang; die Welt steht trotzdem. Ein einzelnes Modul darf nie wieder
      das ganze Spiel mitreissen. */
   try { burgEingangBauen(MITTEL); } catch (e) { console.warn('Burgeingang fehlt (spiel/burg-eingang.js wird nicht eingebacken):', e.message); }
+  try { schaustueckeBauen(); } catch (e) { console.warn('Schaustuecke', e); }
   burgtorUndWirtschaftBauen(MITTEL);
   oberburgWehrgangBauen(MITTEL);
   vorburgRingmauernBauen(MITTEL);
@@ -33974,7 +34064,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'c207d821', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '6942f7d9', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
