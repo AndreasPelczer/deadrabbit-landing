@@ -220,7 +220,7 @@ h2 small { font: italic 14px Georgia, serif; color: var(--blass); }
   </ul>
 </section>
 <main id="inhalt"></main>
-<div id="gross" hidden><div><button class="zu" id="zu">Schließen</button><h3 id="gName"></h3><canvas id="gcv" width="720" height="540"></canvas><div id="rundgang" hidden><button type="button" id="rundgangStart">Burg betreten</button>
+<div id="gross" hidden><div><button class="zu" id="zu">Schließen</button><h3 id="gName"></h3><canvas id="gcv" width="720" height="540"></canvas><div id="rundgang" hidden><button type="button" id="rundgangStart">Burg betreten</button> <button type="button" id="rundgangWinde" hidden>Zur Winde</button>
 <button type="button" id="rundgangEnde" hidden>Zur Übersicht</button>
 <span id="rundgangOrt" aria-live="polite"></span>
 <small id="rundgangTasten" hidden>WASD gehen · Pfeile oder Ziehen zum Umsehen · E sprechen</small></div>
@@ -15582,6 +15582,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
 </script>
 <script src="burg-eingang.js" defer></script>
 <script src="burg-rohbau.js" defer></script>
+<script src="torhaus-entwurf.js"></script>
 <script>
 (function () {
   'use strict';
@@ -15922,6 +15923,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
       var bewegt = ob.b && typeof ob.b.bewegen === 'function';
       neu(m.abteilung, m.name === 'Sammeln' && k === 'aehrenminze' ? 'Ähren-Minze' : m.name === 'Sammeln' && k === 'liebstoeckel' ? 'Liebstöckel' : m.name === 'Sammeln' && k === 'gartensalbei' ? 'Garten-Salbei' : m.name === 'Sammeln' && k === 'kuemmel' ? 'Kümmel' : m.name === 'Stadttiere' && k === 'puppe_aus_lumpen' ? 'Puppe aus Lumpen' : m.name === 'Schuhwerk' && k === 'platz' ? 'Schusterplatz' : m.name === 'Waren' && k === 'toepfe' ? 'Tonkrüge' : m.name === 'Fahrzeuge' && k === 'ochsenkarren' ? 'Hannes’ Ochsenkarren' : m.name === 'Tiere' && k === 'stockente' ? 'Stockente – Weibchen' : m.name === 'Tiere' && k === 'erpel' ? 'Stockente – Erpel' : m.name === 'Pferde' && k === 'pferd' ? 'Reitpferd' : m.name === 'Pferde' && k === 'esel' ? 'Packesel' : m.name === 'Stadttiere' && k === 'katze' ? 'Stadtkatze' : SCHOEN(k), bewegt ? 'Kastenmodell, bewegt' : 'Kastenmodell (im Code gebaut)', m.herkunft, (m.name === 'Sammeln' && /^(kuemmel|dill|petersilie|gartensalbei|bohnenkraut|schnittlauch|aehrenminze|liebstoeckel)$/.test(k)) || imSpiel(m, k) || (m.name === 'Stadttiere' && k === 'taube' && imSpiel(m, 'taubenschwarm')), function () { return M[k](); }, 'spiel/' + m.datei + '.js').vorab = ob; });   // das schon gebaute Stück fürs erste Bild
   });
+  neu('Wege & Plätze', 'Äußeres Burgtor 23 · Torhaus', 'Begehbarer Entwurf · zwei Türme, Wachraum, lange Torfahrt und bedienbare Zugbrücke',
+    'Rekonstruktion nach der Lage in Abb. 80', false, function () { return TorhausEntwurf.bauen(false); }, 'spiel/torhaus-entwurf.js');
+  neu('Wege & Plätze', 'Äußeres Burgtor 23 · Schnitt', 'Schnitt durch Treppen, Wachplatz und Verbindung über der Torfahrt',
+    'Rekonstruktion nach der Lage in Abb. 80', false, function () { return TorhausEntwurf.bauen(true); }, 'spiel/torhaus-entwurf.js');
   D.glb.forEach(function (g) { neu('Meshy-Modelle', SCHOEN(g.name), 'Meshy-KI-Modell (GLB, heruntergerechnet)', 'Andreas mit Meshy', g.imSpiel, { glb: g.glb }, g.wo); });
 
   // ---- Seite aufbauen ----
@@ -16008,32 +16013,40 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
   var gangLeiste = document.getElementById('rundgang'), gangOrt = document.getElementById('rundgangOrt');
   var gangStart = document.getElementById('rundgangStart'), gangEnde = document.getElementById('rundgangEnde');
   var gangHilfe = document.getElementById('rundgangTasten');
+  var gangWinde = document.getElementById('rundgangWinde');
   function gangStoppen() {
-    if (gang) gang.modell.deckung.visible = false;
+    if (gang) gang.modell.deckung.visible = gang.deckungSichtbar;
     gang = null;
     gangTasten = {};
     gangZeiger = null;
     gangStart.hidden = false;
+    gangWinde.hidden = !(G.ob && G.ob.o.userData.rundgang && G.ob.o.userData.rundgang.windenblick);
     gangEnde.hidden = gangHilfe.hidden = true;
     gangOrt.textContent = '';
     gcv.classList.remove('begehbar');
     if (G.k) G.k.fov = 32;
   }
-  gangStart.addEventListener('click', function () {
+  function gangBeginnen(winde) {
     var modell = G.ob && G.ob.o.userData.rundgang;
     if (!modell) return;
-    gang = { modell: modell, x: modell.start[0], z: modell.start[1], winkel: 0, neigung: -.04 };
+    gang = { modell: modell, x: modell.start[0], z: modell.start[1], winkel: 0, neigung: -.04, hoehe: 0, deckungSichtbar: modell.deckung.visible };
+    if (winde) Object.assign(gang,modell.windenblick);
     modell.deckung.visible = true;
-    gangStart.hidden = true;
+    gangWinde.hidden = gangStart.hidden = true;
+    gangHilfe.textContent = 'WASD gehen · Pfeile oder Ziehen zum Umsehen · E ' + (modell.interaktion ? 'Winde bedienen' : 'sprechen');
     gangEnde.hidden = gangHilfe.hidden = false;
     gcv.classList.add('begehbar');
     gangEnde.focus();
-  });
+  }
+  gangStart.addEventListener('click', function () { gangBeginnen(false); });
+  gangWinde.addEventListener('click', function () { gangBeginnen(true); });
   gangEnde.addEventListener('click', function () { gangStoppen(); gangStart.focus(); });
   var gangSteuerung = /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/;
   addEventListener('keydown', function (e) {
-    if (gang && e.code === 'KeyE' && !e.repeat && gang.person) {
-      gang.gespraech = gang.person;
+    if (gang && e.code === 'KeyE' && !e.repeat) {
+      var interaktion = gang.modell.interaktion;
+      if (interaktion && interaktion.benutzen(gang.x,gang.z,gang.hoehe)) return;
+      if (gang.person) gang.gespraech = gang.person;
       return;
     }
     if (!gang || !gangSteuerung.test(e.code)) return;
@@ -16056,13 +16069,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
   });
   gcv.addEventListener('lostpointercapture', function () { gangZeiger = null; });
   function gangZeichnen(dt) {
-    var a = gang, taste = gangTasten;
+    var a = gang, taste = gangTasten, interaktion = a.modell.interaktion;
+    if (interaktion) interaktion.weiter(dt);
     a.winkel += (Number(!!taste.ArrowRight) - Number(!!taste.ArrowLeft)) * dt * 1.65;
     a.neigung = THREE.MathUtils.clamp(a.neigung + (Number(!!taste.ArrowUp) - Number(!!taste.ArrowDown)) * dt, -.72, .66);
     var vor = Number(!!taste.KeyW) - Number(!!taste.KeyS), quer = Number(!!taste.KeyD) - Number(!!taste.KeyA);
     var sin = Math.sin(a.winkel), cos = Math.cos(a.winkel), schritt = 3.1 * dt / (Math.hypot(vor, quer) || 1);
     function frei(x,z) {
-      return a.modell.laufbereiche.some(function(b){return x>b[0]&&x<b[1]&&z>b[2]&&z<b[3];})
+      return !(a.modell.sperrt && a.modell.sperrt(x,z,a.hoehe)) && a.modell.laufbereiche.some(function(b){return x>b[0]&&x<b[1]&&z>b[2]&&z<b[3];})
         && !a.modell.hindernisse.some(function (h) {
         return x > h[0] - .18 && x < h[1] + .18 && z > h[2] - .18 && z < h[3] + .18;
       });
@@ -16074,14 +16088,17 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
     G.k.near = .055;
     G.k.far = 95;
     G.k.updateProjectionMatrix();
-    G.k.position.set(a.x,1.57,a.z);
-    G.k.lookAt(a.x + sin,1.57 + Math.tan(a.neigung),a.z - cos);
+    if (a.modell.hoehe) a.hoehe = a.modell.hoehe(a.x,a.z,a.hoehe);
+    var auge = 1.57 + a.hoehe;
+    G.k.position.set(a.x,auge,a.z);
+    G.k.lookAt(a.x + sin,auge + Math.tan(a.neigung),a.z - cos);
     var ort = a.modell.orte.find(function(o){return a.x>=o[1]&&a.x<=o[2]&&a.z>=o[3]&&a.z<=o[4];});
     a.person = a.modell.personen.find(function(p){return Math.hypot(a.x-p.x,a.z-p.z)<1.65;});
     if (a.person !== a.gespraech) a.gespraech = null;
     var text = ort ? ort[0] + ' · ' + ort[5] : '';
     if (a.gespraech) text = a.gespraech.name + ' · „' + a.gespraech.satz + '“';
     else if (a.person) text = (ort ? ort[0] + ' · ' : '') + 'E: Mit ' + a.person.name + ' sprechen';
+    if (interaktion) text = interaktion.hinweis(a.x,a.z,a.hoehe) || text;
     if (gangOrt.textContent !== text) gangOrt.textContent = text;
     G.r.render(G.s,G.k);
   }
@@ -16091,7 +16108,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
     document.getElementById('gText').textContent = d.form + ' · ' + d.herkunft + ' · ' + (d.ja ? 'im Spiel' : 'noch nicht im Spiel') + (d.dreiecke ? ' · ' + d.dreiecke + ' Dreiecke' : '') + ' · ' + d.wo;
     if (!G.r) { G.r = new THREE.WebGLRenderer({ canvas: gcv, antialias: true, alpha: true }); G.s = new THREE.Scene(); G.k = new THREE.PerspectiveCamera(32, 4 / 3, 0.01, 500);
       G.s.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a40, 0.9)); var l = new THREE.DirectionalLight(0xffffff, 0.8); l.position.set(3, 6, 4); G.s.add(l); }
-    if (G.ob) G.s.remove(G.ob.o); G.ob = null; G.d = d; holen(d, function (ob) { if (G.d !== d || !ob) return; G.ob = ob; G.s.add(ob.o); G.t = 0; gangLeiste.hidden = !ob.o.userData.rundgang; });
+    if (G.ob) G.s.remove(G.ob.o); G.ob = null; G.d = d; holen(d, function (ob) { if (G.d !== d || !ob) return; G.ob = ob; G.s.add(ob.o); G.t = 0; gangLeiste.hidden = !ob.o.userData.rundgang; gangWinde.hidden = !(ob.o.userData.rundgang && ob.o.userData.rundgang.windenblick); });
   }
   var zuletzt = performance.now();
   (function drehen(t) { var dt = Math.min(0.05, (t - zuletzt) / 1000); zuletzt = t; requestAnimationFrame(drehen); if (!G.ob || document.getElementById('gross').hidden) return; G.t += dt;
@@ -16122,7 +16139,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Stadttiere;
   });
   document.querySelectorAll('.leiste button').forEach(function (b) { b.addEventListener('click', function () { filter = b.dataset.f; document.querySelectorAll('.leiste button').forEach(function (x) { x.classList.toggle('an', x === b); }); anwenden(); }); });
   anwenden();
-  var vorschau = { '#hafer-linsen-acker': 'Hafer-Linsen-Acker', '#karrenweg-am-acker': 'Unbefestigter Karrenweg', '#ufer-main-tauber': 'Ufer von Main und Tauber', '#waldboden': 'Waldboden im Mischwald', '#wildblumenwiese': 'Wiese mit Wildblumen und Trittstellen', '#kopfsteinpflaster': 'Kopfsteinpflaster der Altstadt', '#sandsteinstufen': 'Sandsteinstufen der Altstadt', '#stadtmauer': 'Stadtmauer aus Bruchstein', '#burgmauer': 'Burgmauer aus rotem Sandstein', '#schenkelmauer-sued': 'Südliche Schenkelmauer Wertheim', '#misthaufen-stallhof': 'Misthaufen im Stallhof', '#maintor-maingasse': 'Maintor und Maingasse', '#burg-um-1400': 'Burg Wertheim um 1400', '#wertheimer-palas': 'Wertheimer Palas um 1400', '#wertheimer-burgkueche': 'Wertheimer Burgküche um 1400', '#wachstube-burgtor': 'Wachstube am inneren Burgtor', '#inneres-burgtor': 'Inneres Burgtor der Oberburg', '#pferdestall-oberburg': 'Pferdestall der Oberburg', '#wagenscheune-oberburg': 'Wagenscheune der Oberburg' }[location.hash];
+  var vorschau = { '#torhaus': 'Äußeres Burgtor 23 · Torhaus', '#torhaus-schnitt': 'Äußeres Burgtor 23 · Schnitt', '#hafer-linsen-acker': 'Hafer-Linsen-Acker', '#karrenweg-am-acker': 'Unbefestigter Karrenweg', '#ufer-main-tauber': 'Ufer von Main und Tauber', '#waldboden': 'Waldboden im Mischwald', '#wildblumenwiese': 'Wiese mit Wildblumen und Trittstellen', '#kopfsteinpflaster': 'Kopfsteinpflaster der Altstadt', '#sandsteinstufen': 'Sandsteinstufen der Altstadt', '#stadtmauer': 'Stadtmauer aus Bruchstein', '#burgmauer': 'Burgmauer aus rotem Sandstein', '#schenkelmauer-sued': 'Südliche Schenkelmauer Wertheim', '#misthaufen-stallhof': 'Misthaufen im Stallhof', '#maintor-maingasse': 'Maintor und Maingasse', '#burg-um-1400': 'Burg Wertheim um 1400', '#wertheimer-palas': 'Wertheimer Palas um 1400', '#wertheimer-burgkueche': 'Wertheimer Burgküche um 1400', '#wachstube-burgtor': 'Wachstube am inneren Burgtor', '#inneres-burgtor': 'Inneres Burgtor der Oberburg', '#pferdestall-oberburg': 'Pferdestall der Oberburg', '#wagenscheune-oberburg': 'Wagenscheune der Oberburg' }[location.hash];
   if (vorschau) {
     var entwurf = DINGE.find(function (d) { return d.name === vorschau; });
     if (entwurf && entwurf.el) { entwurf.el.scrollIntoView(); entwurf.el.click(); }
