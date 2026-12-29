@@ -25728,7 +25728,23 @@ szene.add(sonne); szene.add(sonne.target);
 // ?uhr=21.5 stellt die Uhrzeit, ?datum=2026-12-21 den Tag.
 var ORT = { breite: WELT.ursprung[0], laenge: WELT.ursprung[1] }, GRAD = Math.PI / 180;
 var UHR = { t: Date.now(), raffer: false };
+/* 🔴 29.12.2026 (Andreas, nachdem er zum ersten Mal selbst eingestiegen war: „ich denke der
+   Einstieg ins Spiel sollte ein anderer Tag sein. Im Sommer. Dann entfaellt das Baumthema doch?
+   Ich denke auch das es zum Spielen besser ist.“)
+   Bis heute begann jedes neue Spiel am ECHTEN Kalendertag und zur echten Uhrzeit. Wer es Ende
+   Dezember abends aufmachte, stand im Dunkeln im Schnee vor kahlen Baeumen - und hielt genau das
+   fuer einen Fehler. Es war keiner, es war der 30. Dezember. Zwei Tage Fehlersuche gingen dafuer
+   drauf, erst bei mir, dann bei ihm.
+   Im Sommer ist ausserdem ueberhaupt erst etwas zu sammeln, worum sich das halbe Spiel dreht:
+   gemessen 10,4 Millionen Dreiecke Vegetation im Juli gegen 7,9 im Dezember.
+   Darum beginnt ein neues Spiel jetzt am 8. Juli. Die UHRZEIT wird hier bewusst NICHT gesetzt:
+   die Ankunftsszene stellt sie selbst auf 18:40 (im Kindermodus 10:00) - der Fuhrmann setzt
+   einen zur Abendstunde ab, das ist Absicht. Im Dezember war das stockfinster und sah nach
+   einem Fehler aus; am 8. Juli ist es heller Sommerabend. Wer die echte Zeit will, schaltet
+   „Uhr wie draussen“ ein (ECHTZEIT). ?datum= und ?uhr= ueberschreiben wie bisher, und ein
+   vorhandener Spielstand bringt ohnehin seine eigene Zeit mit (siehe w.uhrSpiel beim Laden). */
 (function () { var m, d = new Date(UHR.t);
+  if (!ECHTZEIT) d.setMonth(6, 8);                                   // 8. Juli; die Stunde setzt die Ankunftsszene
   if ((m = /[?&]datum=(\d{4})-(\d\d)-(\d\d)/.exec(Q))) d.setFullYear(+m[1], +m[2] - 1, +m[3]);
   if ((m = /[?&]uhr=([\d.]+)/.exec(Q))) { d.setHours(0, 0, 0, 0); d = new Date(d.getTime() + (+m[1]) * 3600e3); UHR.gestellt = true; }   // 25.12.: gemerkt, damit die Ankunftsszene die Uhr nicht wieder auf 18:40 dreht
   UHR.t = d.getTime(); })();
@@ -34515,7 +34531,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'ca639d56', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'f612b697', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
