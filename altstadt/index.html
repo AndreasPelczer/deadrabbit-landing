@@ -25398,6 +25398,8 @@ var WELTREGLER = (function () {
       name: 'Sträucher sichtbar bis', hilfe: 'Ab dieser Entfernung verschwinden Hecken und Waldrandsträucher. Ein Holunder ist 2 m hoch – auf 400 m sieht man ihn kaum, er kostet aber 42.080 Dreiecke. 1800 = nie ausblenden (so war es bis zum 28.12.).' },
     { k: 'strauchDetail', standard: 1, min: 0, max: 2, schritt: 1, einheit: 'Stufe',
       name: 'Sträucher, Feinheit', hilfe: 'Obergrenze für den Detailgrad von Schlehe, Weißdorn und Holunder. 1 = wie bisher (Holunder 42.080 Dreiecke). 0 = gröber, aber nur ein Drittel davon (12.850). 2 = feiner, kostet im Herbst noch einmal die Hälfte mehr.' },
+    { k: 'strauchNah', standard: 90, min: 20, max: 600, schritt: 10, einheit: 'm',
+      name: 'Sträucher fein bis', hilfe: 'Bis hierhin wird jeder Strauch mit vollem Laub gezeichnet, dahinter in der gröberen Stufe – ein Holunder kostet dann 12.850 statt 42.080 Dreiecke. Gemessen am 29.12.: in der Stadtmitte sparte das 1,9 von 2,5 Millionen Dreiecken, ohne dass ein Strauch verschwindet. Hochdrehen, wenn Hecken in der Ferne zu kahl wirken.' },
     { k: 'stadt1400', standard: 2, min: 0, max: 2, schritt: 1, einheit: 'Stufe',
       name: 'Stadtgrenze um 1400', hilfe: 'Welche Häuser um 1400 stehen. 0 = alle 868, auch Bahnhofstraße und Bismarckstraße (zum Vergleichen). 1 = nur die 390 innerhalb der Stadtmauer (so war es bis zum 28.12.). 2 = dazu die Vorstädte an Gassen, die es 1400 schon gab – Tauberviertel, Mainlände, Spital. Wirkt nur mit ?jahr=1400.' },
     { k: 'stadtGasseRand', standard: 25, min: 5, max: 80, schritt: 5, einheit: 'm',
@@ -26815,7 +26817,9 @@ function waldKachelnWeiter() { if (!WALD_KACHELN.length) return; waldKachelnWeit
   var sicht = Math.min(kamera.far, szene.fog ? szene.fog.far : 1e9) + 40;
   WALD_KACHELN.forEach(function (k) { var d = Math.hypot(k.x - P.x, k.y - P.y) - k.r;
     var an = d < (k.schaustueck ? WELTREGLER.schaustueckeSicht : k.unterholz ? WELTREGLER.unterholzSicht : k.strauch ? WELTREGLER.strauchSicht : sicht), fern = d > WELTREGLER.waldFern;   // Sträucher sind 2 m hoch und dürfen viel früher verschwinden als ein 13-m-Baum
-    k.m.forEach(function (m) { m.visible = an; if (m.fernZahl !== undefined) m.count = fern ? m.fernZahl : m.nahZahl; }); }); }   // so weit, wie man gerade sieht (Nebel je Wetter, höchstens die Kameragrenze)
+    k.m.forEach(function (m) { m.visible = an; if (m.fernZahl !== undefined) m.count = fern ? m.fernZahl : m.nahZahl; });
+    if (k.lodNah) { var grobJetzt = d > WELTREGLER.strauchNah; k.lodNah.visible = an && !grobJetzt; k.lodFern.visible = an && grobJetzt; }   // 29.12.: feine Blaetter nur dort, wo man sie sieht
+  }); }   // so weit, wie man gerade sieht (Nebel je Wetter, höchstens die Kameragrenze)
 /* 28.12.2026 (Andreas: „mach das unterholz auch noch"). Die dritte Schicht. Boden und Kronendach
    standen, dazwischen war Luft - man sah zwischen den Staemmen ungehindert bis zum Waldrand durch,
    und genau das nimmt einem Wald die Tiefe.
@@ -27638,8 +27642,19 @@ function heckenstraeucherBauen(anker, hoehe, passt, ort, detail, fertig) {
   arten.forEach(function (art) {
     if (!art.punkte.length) return;
     var saison = monat < 2 || monat === 11 ? 'winter' : monat === art.bluete ? 'bluete' : monat >= 7 ? 'herbst' : 'sommer';
-    var modell = art.bauen(Math.min(detail, WELTREGLER.strauchDetail), saison).children[0];
+    var feinStufe = Math.min(detail, WELTREGLER.strauchDetail);
+    var modell = art.bauen(feinStufe, saison).children[0];
     var stoff = modell.material.clone();   // 28.12. von Codex (main): eigenes Material je Strauchart. Einmal je Art geklont, nicht je Kachel – sonst 135 Materialien statt 3.
+    /* 🔴 29.12.2026, gemessen statt geschaetzt: In der Stadtmitte waren im Juli 101 Straeucher in
+       12 Kacheln sichtbar – und kosteten 2.510.400 Dreiecke, ein Viertel der ganzen Szene. Das Ausblenden
+       jenseits von strauchSicht allein genuegt nicht: ein Holunder am Waldrand kostet auf 250 m genauso
+       42.080 Dreiecke wie direkt vor der Nase, wo man jedes Blatt sieht.
+       Also dieselbe Geometrie in zwei Feinheiten. Nah bleibt alles wie bisher – Andreas sammelt an der
+       Hecke, da zaehlt jedes Blatt. Ab strauchNah uebernimmt die grobe Stufe (Holunder 12.850 statt
+       42.080). Beide Meshes teilen sich die Matrizen, es wird also nichts doppelt ausgewuerfelt, und
+       die Straeucher stehen auf den Zentimeter an derselben Stelle. */
+    var grobModell = feinStufe > 0 ? art.bauen(0, saison).children[0] : null;
+    var grobStoff = grobModell ? grobModell.material.clone() : null;
     /* 28.12.2026 (gemessen, nicht geschätzt): ein Holunder kostet im Sommer 42.080 Dreiecke, ein Weißdorn 17.920.
        Bis heute lag JE ART UND ORT ein einziges InstancedMesh über die ganze Karte – 212 Sträucher in neun Meshes,
        alle gleichzeitig gezeichnet, auch die hinter dem Rücken: Ein Mesh, das von Bettingen bis Sachsenhausen reicht,
@@ -27650,31 +27665,43 @@ function heckenstraeucherBauen(anker, hoehe, passt, ort, detail, fertig) {
     art.punkte.forEach(function (b) { var kk = Math.floor(b.x / 300) + ',' + Math.floor(b.y / 300); (KACHEL[kk] = KACHEL[kk] || []).push(b); });
     Object.keys(KACHEL).forEach(function (kk) {
     var punkte = KACHEL[kk], cx = 0, cy = 0;
-    var m = new THREE.InstancedMesh(modell.geometry, stoff, punkte.length);
-    m.name = art.name + ' ' + ort;
-    punkte.forEach(function (b, i) {
+    var matrizen = punkte.map(function (b) {
       var groesse = .76 + hash(b.x * 2.17 + b.y * 1.33) * .42;
       p.fromArray(V(b.x, b.y, hoehe(b.x, b.y) - .025));
       q.setFromEuler(e.set(0, b.w, 0));
       s.setScalar(groesse);
-      m.setMatrixAt(i, matrix.compose(p, q, s));
       cx += b.x; cy += b.y;
+      return matrix.compose(p, q, s).clone();   // matrix wird wiederverwendet, also kopieren
     });
     cx /= punkte.length; cy /= punkte.length;
     var rad = 0; punkte.forEach(function (b) { rad = Math.max(rad, Math.hypot(b.x - cx, b.y - cy)); });
-    m.instanceMatrix.needsUpdate = true;
     /* 27.12.2026 (Andreas: „was ist passiert. alles weg?“ – online war nur noch nacktes Gelände zu sehen, keine Stadt, keine Bäume):
        Das Material kommt aus Sammeln und wird mit Eichen und Buchen GETEILT. Die setzen setColorAt, also verlangt der
        fertige Shader ein instanceColor – diese neun Heckenmeshes hatten keins, three.js griff auf null zu, zeichnen()
        warf bei JEDEM Bild, und das Bild blieb auf dem letzten heilen Frame stehen: Gelände, sonst nichts. Darum bekommt
        auch die Hecke ein instanceColor, weiß und damit neutral – das Aussehen bleibt, der Shader findet, was er sucht. */
     var weiss = new THREE.Color(1, 1, 1);
-    for (var ci = 0; ci < punkte.length; ci++) m.setColorAt(ci, weiss);
-    m.instanceColor.needsUpdate = true;
-    m.castShadow = !!detail;
-    m.receiveShadow = true;
-    szene.add(m);
-    WALD_KACHELN.push({ x: cx, y: cy, r: rad + 4, m: [m], strauch: true });
+    var strauchMesh = function (geo, stoffM, zusatz) {
+      var m = new THREE.InstancedMesh(geo, stoffM, punkte.length);
+      m.name = art.name + ' ' + ort + zusatz;
+      matrizen.forEach(function (mt, i) { m.setMatrixAt(i, mt); });
+      m.instanceMatrix.needsUpdate = true;
+      for (var ci = 0; ci < punkte.length; ci++) m.setColorAt(ci, weiss);
+      m.instanceColor.needsUpdate = true;
+      m.castShadow = !!detail;
+      m.receiveShadow = true;
+      szene.add(m);
+      return m;
+    };
+    var fein = strauchMesh(modell.geometry, stoff, '');
+    var kachel = { x: cx, y: cy, r: rad + 4, m: [fein], strauch: true };
+    if (grobModell) {
+      var grob = strauchMesh(grobModell.geometry, grobStoff, ' fern');
+      grob.visible = false;                    // waldKachelnWeiter entscheidet beim naechsten Durchgang
+      kachel.m.push(grob);
+      kachel.lodNah = fein; kachel.lodFern = grob;
+    }
+    WALD_KACHELN.push(kachel);
     });
   });
 }
@@ -34310,7 +34337,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'a1cca5f6', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '89d8d932', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
