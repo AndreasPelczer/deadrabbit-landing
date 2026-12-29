@@ -12071,12 +12071,13 @@ function burgstallUndScheune(schnitt,raum){
     if(x>=links&&x<=rechts)box(holz,x,hoehe/2,0,.16,hoehe,.26);
   });
   if(!schnitt){
-    box(holz,0,2.77,0,8.35,.20,.31);
+    var mitte=(links+rechts)/2, breite=rechts-links;
+    box(holz,mitte,2.77,0,breite+.15,.20,.31);
     var dl=Math.hypot(2.56,1.25);
     [-1,1].forEach(function(seite){
       for(var i=0;i<8;i++){
         var teil=(i+.5)/8;
-        var bahn=box(i%2?0x865747:0x956351,0,3.13+1.25*(1-teil),2.35+seite*2.56*teil,8.56,.12,dl/8+.035);
+        var bahn=box(i%2?0x865747:0x956351,mitte,3.13+1.25*(1-teil),2.35+seite*2.56*teil,breite+.36,.12,dl/8+.035);
         bahn.rotation.x=seite*Math.atan2(1.25,2.56);
       }
     });
@@ -25093,7 +25094,7 @@ function burgwachstubeBauen(h, gruppe) {
 }
 function burgtorUndWirtschaftPlanen() {
   var t=INNERES_BURGTOR;
-  t.b=Math.max(bodenHoehe(t.x-1.19,t.y),bodenHoehe(t.x+1.19,t.y))-.22;
+  t.b=INNENTORWEG_HOEHEN.at(-2)-.025;
   var w=BURGWIRTSCHAFT;
   var f=[[-4.0,0],[4.0,0],[-4.0,4.62],[4.0,4.62],[0,2.34]];
   w.b=Math.max.apply(null,f.map(function(p){return bodenHoehe(w.x+p[0],w.y-p[1]);}))+.12;
@@ -25130,6 +25131,42 @@ function burgtorUndWirtschaftBauen(gruppe) {
     var sockel=new THREE.Mesh(new THREE.BoxGeometry(4.10,w.b-tief,4.70),stein);
     sockel.position.fromArray(V(h.cx,h.cy,(w.b+tief)/2-.024));gruppe.add(sockel);
   });
+}
+var VORBURGSTALL=null;
+function vorburgstallPlanen() {
+  if(EPOCHE!==1400)return;
+  var x=150,y=130,halb=2.05,tief=4.70;
+  var pts=[[x+halb,y],[x-halb,y],[x-halb,y-tief],[x+halb,y-tief]];
+  var b=Math.max.apply(null,pts.concat([[x,y-tief/2]]).map(function(q){return bodenHoehe(q[0],q[1]);}))+.05;
+  var h={id:'vorburg-pferdestall-1400',n:'Pferdestall der Vorburg',zweck:'burgwirtschaft',
+    anzeige:'PFERDESTALL DER VORBURG',cx:x,cy:y-tief/2,innen:true,nur1400:true,begehbar:true,
+    ccw:true,gk:0,b:b,h:3.12,pts:pts,bb:[x-halb-1,y-tief-1,x+halb+1,y+1],moebel:[]};
+  h.tuer=hausTuer(h);h.tuer.mitte=[x-.18,y];h.tuer.offen=1.90;
+  VORBURGSTALL=h;
+  BEGEHBAR.push(h);
+  rein(h,h.bb[0],h.bb[1],h.bb[2],h.bb[3]);
+}
+function vorburgstallBauen(gruppe) {
+  var h=VORBURGSTALL;
+  if(!h)return;
+  var stall=Sammeln.burgstallUndScheune(false,'stall'), x=h.cx+2.05,y=h.tuer.mitte[1];
+  stall.name=h.n;
+  stall.position.fromArray(V(x,y,h.b));gruppe.add(stall);
+  var pferd=stall.getObjectByName('pferd');
+  pferd.rotation.y=Math.PI+.23;
+  h.moebel=stall.userData.hindernisse.filter(function(q){return q[0]<0 && q[1]>3;})
+    .map(function(q){return [x+q[0],y-q[1],q[2]];});
+  // Kopf und Rumpf des Pferdes sperren, seitlich bleibt die Stallgasse frei.
+  h.moebel.push([x-2.52,y-2.25,.43],[x-2.52,y-3.1,.42]);
+}
+function vorburgstallBoden(x,y) {
+  var h=VORBURGSTALL;
+  if(!h||EPOCHE!==1400)return null;
+  if(y<h.bb[1]||y>h.bb[3]||x<h.bb[0]||x>h.bb[2])return null;
+  if(drin(x,y,h.pts))return h.b+.024;
+  var tief=y-h.tuer.mitte[1];
+  if(tief<0||tief>.65||Math.abs(x-h.tuer.mitte[0])>.95)return null;
+  return THREE.MathUtils.lerp(h.b+.024,bodenHoehe(x,y),tief/.65);
 }
 function burgwirtschaftBoden(x,y) {
   if(EPOCHE!==1400)return null;
@@ -25284,11 +25321,19 @@ var VORBURG_ERSETZTE_ZUEGE = new Set(['233.6,143.2','188.9,139.1','198.5,138','2
 var VORWERK43_ERSETZTE_ZUEGE = new Set([
   '172.9,64','177.1,63.6','179.3,59.2','193.8,64','215.4,64','218.2,79.1','216.4,80.1'
 ]);
+// Lose Stücke der Ruinenkarte zwischen den neu gebauten Höfen, Toren und Ringen.
+var BURG_ALTE_MAUERRESTE = new Set([
+  '157.6,125.7','152.4,117.4','171.7,131.9','210.9,131',
+  '176.8,110.5','169.6,103.8','183.4,97.2','185.5,104.5',
+  '175.7,128.5','193.8,92.6','196.9,93.2','200.9,94.2',
+  '153.9,84.2','152.5,80.1','169.1,90.3','173.1,92.4',
+  '185.8,64.4','223.4,79.6','225,81.7'
+]);
 var MAUERN = [];
 WELT.mauern.forEach(function (m) {
   if (m.p.length < 2) return;
   var kennung=m.p[0].slice(0,2).join(',');
-  var spaet = BURG_SPAETE_MAUERZUEGE.has(kennung) || OBERBURG_ERSETZTE_ZUEGE.has(kennung) || VORBURG_ERSETZTE_ZUEGE.has(kennung) || VORWERK43_ERSETZTE_ZUEGE.has(kennung);
+  var spaet = BURG_SPAETE_MAUERZUEGE.has(kennung) || OBERBURG_ERSETZTE_ZUEGE.has(kennung) || VORBURG_ERSETZTE_ZUEGE.has(kennung) || VORWERK43_ERSETZTE_ZUEGE.has(kennung) || BURG_ALTE_MAUERRESTE.has(kennung);
   for (var i = 0; i < m.p.length - 1; i++) {
     var vorDerTreppe=m.p[i][0]===173.7 && m.p[i][1]===118.6 &&
       m.p[i+1][0]===173.5 && m.p[i+1][1]===125;
@@ -26437,11 +26482,22 @@ function bwRein(q) { var k = Math.floor(q[0] / 8) + ',' + Math.floor(q[1] / 8); 
 // 13.10. (Andreas mit Fotos: „die Treppe verläuft runder … wie Serpentinen“): jede OSM-Treppe steigt gleichmäßig entlang ihres Laufs, auch um die Kehren.
 // Unten beginnt sie auf dem Boden oder auf dem Absatz der Treppe davor (≤ 4,5 m); oben endet sie auf der Gasse – endet sie nicht an einer Gasse,
 // zählt die Stufenzahl aus OSM (17 cm je Stufe). So liegt der Absatz hinter der Kirche auf dem runden Turm (~4 m über dem Hang), wie auf den Fotos.
+// Treppen der heutigen Ruine in den neu erschlossenen Höfen und an Werk 43.
+var BURG_ALTE_TREPPEN = new Set([
+  '171.6,98.3','169.2,87.1','172.2,90.9','181.4,93.4','191.5,93.6','197.4,102.8',
+  '169.1,134.2','141.3,115','211.6,68.3','217.3,63.1','218.2,60.6',
+  '221.6,59.9','222.7,59','225.7,60.5','226.8,59.8','230.1,65','231.1,66.5',
+  '230.1,67.8','230.2,73.4','232.3,73','231.1,72.8','230.1,76.6',
+  '218.2,80.8','219.3,82.5','220.8,81.7','225.5,79.8','225.7,80.2'
+]);
+function burgKartentreppeSichtbar(p) {
+  return EPOCHE !== 1400 || !BURG_ALTE_TREPPEN.has(p[0].slice(0,2).join(','));
+}
 function treppenProfil() {
   var T = KARRENWEGE.treppen || [], ST = KARRENWEGE.stufen || [], F = KARRENWEGE.fahr || [];
   function roh(x, y) { var z = stadtBoden(x, y); if (z === null) z = gel(x, y); return burgwegHoehe(x, y, z, true); }
   function anGasse(q) { return F.some(function (p) { for (var k = 0; k + 1 < p.length; k++) if (abstandStrecke(q[0], q[1], p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]) < 2.5) return true; return false; }); }
-  var laeufe = T.map(function (p, i) { var a = p[0], b = p[p.length - 1], za = roh(a[0], a[1]), zb = roh(b[0], b[1]); return { p: za <= zb ? p.slice() : p.slice().reverse(), n: ST[i] || 0, zu: Math.min(za, zb) }; }).sort(function (a, b) { return a.zu - b.zu; });
+  var laeufe = T.map(function (p, i) { var a = p[0], b = p[p.length - 1], za = roh(a[0], a[1]), zb = roh(b[0], b[1]); return { p: za <= zb ? p.slice() : p.slice().reverse(), n: ST[i] || 0, zu: Math.min(za, zb), sichtbar: burgKartentreppeSichtbar(p) }; }).filter(function(l) { return l.sichtbar; }).sort(function (a, b) { return a.zu - b.zu; });
   var oben = []; BW_PROFIL.treppen = []; BW_PROFIL.absaetze = [];
   laeufe.forEach(function (l) { var p = l.p, A = p[0], B = p[p.length - 1], z0 = roh(A[0], A[1]), kette = null;
     oben.forEach(function (o) { var d = Math.hypot(o[0] - A[0], o[1] - A[1]); if (d < 4.5 && (!kette || d < kette.d)) kette = { o: o, d: d }; });
@@ -26469,8 +26525,59 @@ function laufflaeche(x, y) {                      // 13.10. (Andreas: „sobald 
   if (!BW_PROFIL) return null; var bx = Math.floor(x / 8), by = Math.floor(y / 8), best = null, bd = 1e9;
   for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) { var L = BW_PROFIL.eimer[(bx + i) + ',' + (by + j)]; if (!L) continue; for (var k = 0; k < L.length; k++) { var q = L[k], d = Math.hypot(q[0] - x, q[1] - y); if (d <= q[3] && d < bd) { bd = d; best = q[2]; } } }
   return best; }
+// Gemeinsame Höhe für Gelände, Torpflaster, Füße und Karren an der Hofzufahrt.
+var VORBURGTOR_RAMPE=null;
+function vorburgtorRampeBoden(x,y,z) {
+  if(EPOCHE!==1400 || !BURGBRUECKE || x<149 || x>172 || y<122 || y>147)return z;
+  if(!VORBURGTOR_RAMPE) {
+    var br=BURGBRUECKE,a=br.p[0],b=br.p.at(-1),d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    VORBURGTOR_RAMPE={tor:b,ux:(b[0]-a[0])/d,uy:(b[1]-a[1])/d,
+      punkte:[b,[163.5,136.7],[164,131.5],[160,128.8],[154,127.4]]};
+  }
+  var r=VORBURGTOR_RAMPE,laengs=(x-r.tor[0])*r.ux+(y-r.tor[1])*r.uy;
+  if(laengs<0)return z;
+  var abstand=Infinity;
+  for(var i=1;i<r.punkte.length;i++) {
+    var a=r.punkte[i-1],b=r.punkte[i];
+    abstand=Math.min(abstand,abstandStrecke(x,y,a[0],a[1],b[0],b[1]));
+  }
+  if(abstand>=6)return z;
+  var halb=THREE.MathUtils.lerp(1.75,3.05,THREE.MathUtils.smoothstep(laengs,3,11));
+  var gewicht=1-THREE.MathUtils.smoothstep(abstand,halb,6);
+  var hoehe=BURGBRUECKE.z1+2.55*THREE.MathUtils.smoothstep(laengs,1.8,17.5);
+  return THREE.MathUtils.lerp(z,hoehe,gewicht);
+}
+// Der Hofweg folgt dem Hang und erreicht das innere Tor auf seiner Schwellenhöhe.
+var INNENTORWEG=[[156,126],[159.5,125],[162.4,121.8],[163.8,118],
+  [164.4,114],[164.75,112.55],[165.27,111.27],[166.02,110.24],
+  [166.9,109.51],[167.84,109.08],[168.86,108.95],[172.1,108.95],[174.1,109]];
+var INNENTORWEG_HOEHEN=[193.75,194.65,196.0,197.65,199.40,200.10,200.80,201.42,
+  201.99,202.53,203.55,203.55,203.75];
+function innentorKurvenbreite(x,y) {
+  return 1-THREE.MathUtils.smoothstep(Math.hypot(x-165.7,y-110.85),1.25,3.8);
+}
+function innentorwegBoden(x,y,z) {
+  if(EPOCHE!==1400 || x<151 || x>179 || y<104 || y>131)return z;
+  var abstand=Infinity,hoehe=z,auslauf=1,kurve=0,quer=0;
+  for(var i=1;i<INNENTORWEG.length;i++) {
+    var a=INNENTORWEG[i-1],b=INNENTORWEG[i],dx=b[0]-a[0],dy=b[1]-a[1];
+    var roh=((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy);
+    var t=THREE.MathUtils.clamp(roh,0,1);
+    var d=Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t);
+    if(d>=abstand)continue;
+    abstand=d;
+    kurve=innentorKurvenbreite(a[0]+dx*t,a[1]+dy*t);
+    quer=(x-a[0])*dy-(y-a[1])*dx;
+    hoehe=THREE.MathUtils.lerp(INNENTORWEG_HOEHEN[i-1],INNENTORWEG_HOEHEN[i],t);
+    auslauf=i===1 ? THREE.MathUtils.smoothstep(roh,-.6,.28) :
+      i===INNENTORWEG.length-1 ? 1-THREE.MathUtils.smoothstep(roh,.75,1.8) : 1;
+  }
+  var gewicht=(1-THREE.MathUtils.smoothstep(abstand,1.38+kurve*(quer>0 ? .8 : .25),4.2+kurve*.65))*auslauf;
+  return THREE.MathUtils.lerp(z,hoehe,gewicht);
+}
 function bodenHoehe0(x,y) {
-  var z=bodenHoeheOhneVorwerk(x,y), st=vorwerk43Wegstelle(x,y);
+  var z=vorburgtorRampeBoden(x,y,bodenHoeheOhneVorwerk(x,y)), st=vorwerk43Wegstelle(x,y);
+  z=innentorwegBoden(x,y,z);
   if (!st) return z;
   var gewicht=(1-THREE.MathUtils.smoothstep(st.d,1.20,4.2))*st.auslauf;
   return THREE.MathUtils.lerp(z,st.z,gewicht);
@@ -27040,6 +27147,15 @@ function baumSatzBlock(liste, reich, huelle) {
     if (b.art === 'tanne') { var n = reich ? 3 : 2; for (var k = 0; k < n; k++) { var w = h * (0.42 - k * 0.11) * WELTREGLER.kronenBreite, kh = h * 0.42; setz(mK, iK++, b.x, b.y, b.z + stH + k * h * 0.22 + kh / 2, w, kh, w, dreh, f(k % 2 ? 0x2f4a24 : 0x284020)); } return; }
     if (!laub || (monat === 10 && hash(b.x * 0.3) < 0.4)) return;                      // kahl (Winter) oder schon entlaubt (November)
     var farbe = function (k) { return f(laub[Math.floor(hash(b.x * 2.1 + b.y * 3.3 + k) * laub.length)]); };
+    /* 🔴 29.12.2026 - LIES DAS, BEVOR DU HIER EINE ZAHL AENDERST.
+       Diese zwei Ballen sind ein NOTNAGEL und laufen nur, wenn sammeln.js fehlt. Sobald Sammeln
+       geladen ist, zieht der Filter weiter oben (arten = {eiche, buche, birke}) jede Birke aus
+       dieser Liste heraus und uebergibt sie Codex' Modell - gemessen am 29.12.: 510 Birken-
+       Instanzen aus Sammeln.birke, null aus diesen Ballen.
+       Ich habe am 28.12. das h*0.16 hier gelesen, daraus geschlossen, die Birken im Spiel saehen
+       aus wie Masten, und das Andreas so gesagt. Falsch: Codex' Birke misst 9,77 m hoch zu 5,87 m
+       breit, Verhaeltnis 0,60 - breiter als seine Buche (0,53). Wer an den Birken etwas aendern
+       will, aendert sammeln.js, nicht diese Zeile. Erst messen, ob der Code ueberhaupt laeuft. */
     if (b.art === 'birke') { var kb = WELTREGLER.kronenBreite; setz(mB, iB++, b.x, b.y, b.z + h * 0.72, h * 0.16 * kb, h * 0.22, h * 0.16 * kb, dreh, farbe(0)); setz(mB, iB++, b.x + h * 0.06, b.y, b.z + h * 0.9, h * 0.12 * kb, h * 0.16, h * 0.12 * kb, dreh, farbe(1)); return; }
     if (!reich) { var kb1 = h * 0.32 * breit * WELTREGLER.kronenBreite; setz(mB, iB++, b.x, b.y, b.z + stH + h * 0.3, kb1, h * 0.36, kb1, dreh, farbe(0)); return; }
     /* 28.12.: Die drei Kronenballen saßen bei JEDEM Baum an denselben Stellen und waren gleich groß.
@@ -28500,6 +28616,7 @@ function weltBauen(bodenBild, kBild, bBild, fBild) {
   try { burgEingangBauen(MITTEL); } catch (e) { console.warn('Burgeingang fehlt (spiel/burg-eingang.js wird nicht eingebacken):', e.message); }
   try { schaustueckeBauen(); } catch (e) { console.warn('Schaustuecke', e); }
   burgtorUndWirtschaftBauen(MITTEL);
+  vorburgstallBauen(MITTEL);
   oberburgWehrgangBauen(MITTEL);
   vorburgRingmauernBauen(MITTEL);
   hinteresBurgtorBauen(MITTEL);
@@ -28548,7 +28665,14 @@ function weltBauen(bodenBild, kBild, bBild, fBild) {
   // Bäume (08.10.): aus Grundformen statt Bild-Pappen – passen zum Umland, Laub nach Jahreszeit
   // Andreas: „Bäume passen nicht, wenn der Hang zu steil ist – dort lieber Brombeerbüsche“: Steigung > 55 % → Brombeerhecke
   function steil(b) { var d = 2, gx = (bodenHoehe(b.x + d, b.y) - bodenHoehe(b.x - d, b.y)) / (2 * d), gy = (bodenHoehe(b.x, b.y + d) - bodenHoehe(b.x, b.y - d)) / (2 * d); return Math.hypot(gx, gy) > 0.55; }
-  var amHang = BAEUME.filter(steil), ebene = BAEUME.filter(function (b) { return !steil(b); });
+  /* 29.12.2026 von Codex (main): Wo der Pferdestall der Vorburg steht, darf kein Baum stehen.
+     Die festen Baeume aus welt.json kannten den Stall nicht - er ist neu. Mein Verdichtungsblock
+     weiter unten fragt amWaldPflanzbar und sieht den Stall als Haus, die alten Baeume nicht. */
+  var stall = VORBURGSTALL;
+  var baumstandorte = stall ? BAEUME.filter(function(b) {
+    return Math.abs(b.x-stall.cx)>4.8 || b.y<stall.cy-4.5 || b.y>stall.tuer.mitte[1]+4;
+  }) : BAEUME;
+  var amHang = baumstandorte.filter(steil), ebene = baumstandorte.filter(function (b) { return !steil(b); });
   /* 27.12.2026 (Andreas: „das sieht aber noch nicht nach Wald aus. Zudem ist im Spielbereich kein Baum zu sehen"):
      Er hatte recht, und mein erster Regler griff am falschen Ort. Gemessen bei Walddichte 3,65: 10.844 Baeume im Umland,
      aber nur 292 im Spielbereich - dort stehen feste Baeume aus welt.json, die kein Regler je angefasst hat.
@@ -31400,7 +31524,7 @@ function navRaster(listen, enden) { var m = new Uint8Array(NAV.b * NAV.h); (list
       for (var s_ = 0; s_ <= n; s_++) { var x = a[0] + (b[0] - a[0]) * s_ / n, y = a[1] + (b[1] - a[1]) * s_ / n, sl = lauf + L * s_ / n; if (enden && (sl < enden || sl > ges - enden)) continue;
         for (var di = -3; di <= 3; di++) for (var dj = -3; dj <= 3; dj++) { var ci = Math.floor(x - NAV.x0) + di, cj = Math.floor(y - NAV.y0) + dj;
           if (ci < 0 || cj < 0 || ci >= NAV.b || cj >= NAV.h || Math.hypot(NAV.x0 + ci + 0.5 - x, NAV.y0 + cj + 0.5 - y) > 2.5) continue; m[cj * NAV.b + ci] = 1; } } lauf += L; } }); return m; }
-function navKarren(i, j) { if (!KARRENWEGE || i < 0 || j < 0 || i >= NAV.b || j >= NAV.h) return true; if (!NAV.treppe) { NAV.treppe = navRaster(KARRENWEGE.treppen, 3); NAV.fahr = navRaster(KARRENWEGE.fahr, 0); NAV.mauer = new Uint8Array(NAV.b * NAV.h); }
+function navKarren(i, j) { if (!KARRENWEGE || i < 0 || j < 0 || i >= NAV.b || j >= NAV.h) return true; if (!NAV.treppe) { NAV.treppe = navRaster((KARRENWEGE.treppen || []).filter(burgKartentreppeSichtbar), 3); NAV.fahr = navRaster(KARRENWEGE.fahr, 0); NAV.mauer = new Uint8Array(NAV.b * NAV.h); }
   var k = j * NAV.b + i; if (NAV.treppe[k]) return false; if (NAVKARREN < 2 || NAV.fahr[k]) return true;
   var cx = NAV.x0 + i + 0.5, cy = NAV.y0 + j + 0.5; if (NAVENDEN && (Math.hypot(cx - NAVENDEN[0], cy - NAVENDEN[1]) < 15 || Math.hypot(cx - NAVENDEN[2], cy - NAVENDEN[3]) < 15)) return true;
   if (BURGHOF && Math.hypot(cx - BURGHOF[0], cy - BURGHOF[1]) < 65) return true;   // in der Burg (Tor → Hof) hat OSM nur Fußwege
@@ -31421,9 +31545,35 @@ function blNetz(x, y, r) {                        // Bodennetz im Umkreis neu au
   var geo = BL.geo; if (!geo) return; var ps = geo.attributes.position, alt = NETZ_AN; NETZ_AN = false; NETZMEMO.clear();
   for (var i = 0; i < ps.count; i++) { var vx = ps.getX(i), vy = -ps.getZ(i); if (r !== undefined && (Math.abs(vx - x) > r + 2.5 || Math.abs(vy - y) > r + 2.5)) continue; ps.setY(i, bodenHoehe(vx, vy)); }
   NETZ_AN = alt; ps.needsUpdate = true; geo.computeVertexNormals(); }
-function blSpeichern() { try { localStorage.setItem(SPEICHER + '_bauleiter', JSON.stringify({ ops: BL.ops, fahnen: BL.fahnen })); } catch (e) {} }
-function blLaden() { BL.geladen = true; var j = null; try { j = JSON.parse(localStorage.getItem(SPEICHER + '_bauleiter') || 'null'); } catch (e) {} if (!j) return;
-  BL.ops = j.ops || []; BL.fahnen = j.fahnen || []; BL.ops.forEach(blAnwenden); if (BL.ops.length) blNetz(); BL.fahnen.forEach(blFahneBauen); }
+// Vorschau für die Erdarbeiten am inneren Burgtor. Dieselben Pinselstriche
+// wie im Bauleiter, mit einem eigenen Entwurf zum Rückgängigmachen und Exportieren.
+var BAULEITER_INNENTOR = /[?&]bauleiter=innentor(?:&|$)/.test(Q);
+function blSpeicherschluessel() {
+  return SPEICHER + (BAULEITER_INNENTOR ? '_bauleiter_innentor' : '_bauleiter');
+}
+function blSpeichern() { try { localStorage.setItem(blSpeicherschluessel(), JSON.stringify({ ops: BL.ops, fahnen: BL.fahnen })); } catch (e) {} }
+function blLaden() {
+  BL.geladen = true;
+  var j = null;
+  try { j = JSON.parse(localStorage.getItem(blSpeicherschluessel()) || 'null'); } catch (e) {}
+  if (BAULEITER_INNENTOR && EPOCHE === 1400) {
+    BL.an = true;
+    if (!j) j = { ops: [
+      {art:'hoch', x:168, y:109, r:1.12, wert:.70},
+      {art:'hoch', x:167, y:110, r:1.20, wert:.45},
+      {art:'hoch', x:166, y:111, r:1.45, wert:.26},
+      {art:'hoch', x:165, y:112, r:1.65, wert:.12},
+      {art:'hoch', x:166.2, y:108.55, r:1.35, wert:.30},
+      {art:'hoch', x:164.6, y:110.4, r:1.55, wert:.27},
+      {art:'tief', x:165.1, y:111.7, r:1.35, wert:.10}
+    ], fahnen: [] };
+  }
+  if (!j) return;
+  BL.ops = j.ops || []; BL.fahnen = j.fahnen || [];
+  BL.ops.forEach(blAnwenden);
+  if (BL.ops.length) blNetz();
+  BL.fahnen.forEach(blFahneBauen);
+}
 function blNeuAufbauen() { BL.grid.clear(); BL.n = 0; BL.ops.forEach(blAnwenden); blNetz(); }
 function blUmschalten() { if (EPOCHE !== 1400 && !BL.an) { melden('DER BAULEITER ARBEITET UM 1400', 2); return; } BL.an = !BL.an; if (BL.ring) BL.ring.visible = BL.an;
   melden(BL.an ? 'BAULEITER AN · DIE ZEIT STEHT STILL · LINKS AUFTRAGEN · RECHTS ABTRAGEN · E EBNEN · N FAHNE · RAD KREIS · X ZURÜCK · L LISTE · Ü AUS' : 'BAULEITER AUS · ' + BL.ops.length + ' ÄNDERUNGEN, ' + BL.fahnen.length + ' FAHNEN GESPEICHERT', 5); }
@@ -31475,7 +31625,7 @@ function burgwegBauen() {
     stufen.forEach(function (st, i) { var v = V(st[0], st[1], st[2]); Q4.setFromAxisAngle(Y, Math.PI - st[3]); M4.compose(new THREE.Vector3(v[0], v[1], v[2]), Q4, new THREE.Vector3(st[6], st[5], st[4])); im.setMatrixAt(i, M4); });
     im.castShadow = im.receiveShadow = true; im.name = 'stufen'; szene.add(im); BURGWEG.stufen = im; }
   try { rondellSchmuck(); } catch (e) { console.warn('Rondell', e); }
-  try { torAufgangStufen(); } catch (e) { console.warn('Toraufgang', e); }
+  if (EPOCHE !== 1400 || !BURGEINGANG) { try { torAufgangStufen(); } catch (e) { console.warn('Toraufgang', e); } }
   try { if (EPOCHE !== 1400) altaneBauen(); } catch (e) { console.warn('Altane', e); }
   try { zinnenMauernBauen(); } catch (e) { console.warn('Zinnenmauer', e); }
   if (EPOCHE === 1400) burgHofflaechenBauen();
@@ -31935,9 +32085,9 @@ function burgHofflaechenBauen() {
   // Fahrweg, Wendefläche und schmalere Hofwege bleiben auf der vorhandenen Geländehöhe.
   var ordnung = new THREE.Group(); ordnung.name = 'Wege und Höfe der Burg';
   var felder = [
-    { name:'Fahrweg', punkte:[[163.5,136.7],[164,131.5],[160,128.8],[154,127.4]], breite:3.6, farbe:0xa68e6c, spur:true },
+    { name:'Fahrweg', punkte:VORBURGTOR_RAMPE ? VORBURGTOR_RAMPE.punkte : [[163.5,136.7],[164,131.5],[160,128.8],[154,127.4]], breite:3.6, farbe:0xa68e6c, spur:true },
     { name:'Vorburg', mitte:[156.8,124.4], rx:6.1, ry:3.2, farbe:0xa58c6c },
-    { name:'Weg zum inneren Tor', punkte:[[156,126],[159.5,126],[165.5,120],[167.5,114],[168.05,108.95],[172.05,108.95]], breite:1.75, farbe:0xb8a282 },
+    { name:'Weg zum inneren Tor', punkte:INNENTORWEG, breite:2.55, kurve:true, auflage:.055, farbe:0xb8a282 },
     { name:'Oberer Burghof', mitte:[182.1,121.35], rx:3.25, ry:1.65, farbe:0xa99a84 },
     { name:'Hof an Kapelle und Bergfried', punkte:[[172.05,108.95],[177.4,109.0],[182.65,109.3],[184.55,108.87],[183.8,105.5],[183.1,102],[181.8,98.4]], breite:1.45, farbe:0xb29e81 },
     { name:'Fußweg zum hinteren Burgtor', punkte:HINTERTORWEG, breite:1.8, farbe:0xb39c7c },
@@ -31959,7 +32109,7 @@ function burgHofflaechenBauen() {
   felder.forEach(function (f) {
     var verts = [], index = [], details = [];
     function punkt(x,y,dunkel) {
-      verts.push.apply(verts,V(x,y,boden(x,y)+.15));
+      verts.push.apply(verts,V(x,y,boden(x,y)+(f.auflage || .15)));
       details.push((dunkel ? .78 : 1) * (.93 + .14 * hash(x*19.1+y*6.3)));
     }
     if (f.mitte) {
@@ -31982,7 +32132,8 @@ function burgHofflaechenBauen() {
       reihe.forEach(function (p,i) {
         var a=reihe[Math.max(0,i-1)], b=reihe[Math.min(reihe.length-1,i+1)], dx=b[0]-a[0],dy=b[1]-a[1],norm=Math.hypot(dx,dy)||1;
         for(var q=0;q<7;q++) {
-          var quer=(q/6-.5)*f.breite*(1+.065*Math.sin(i*.72));
+          var breit=f.kurve ? innentorKurvenbreite(p[0],p[1]) : 0;
+          var quer=((q/6-.5)*(f.breite+1.05*breit)-.275*breit)*(1+.065*Math.sin(i*.72));
           punkt(p[0]-dy/norm*quer,p[1]+dx/norm*quer,f.spur&&(q===1||q===5));
           var at=i*7+q;
           if (i&&q) index.push(at-8,at-7,at,at-8,at,at-1);
@@ -33705,7 +33856,9 @@ function schritt(dt) {
     var brT = ((P.x - brA[0]) * brX + (P.y - brA[1]) * brY) / (brX * brX + brY * brY);
     if (EPOCHE !== 1400 || (brT > .08 && brT < .92)) bz = null;
   }   // 13.10.: unter der Burgbrücke durch den Graben – wer unten ist, bleibt unten
-  var boden = bz === null ? bodenHoehe(P.x, P.y) : Math.max(bz, gel(P.x, P.y) - 0.5);
+  var amBurgtor=EPOCHE===1400 && BURGEINGANG &&
+    Math.hypot(P.x-BURGEINGANG.start.x,P.y+BURGEINGANG.start.y)<BURGEINGANG.laenge+1.8;
+  var boden = bz === null ? bodenHoehe(P.x, P.y) : amBurgtor ? bz : Math.max(bz, gel(P.x, P.y) - 0.5);
   var kapellenboden = burgkapellenBoden(P.x, P.y);
   if (kapellenboden !== null) boden = kapellenboden;
   var palasboden = burgpalasBoden(P.x, P.y);
@@ -33716,6 +33869,8 @@ function schritt(dt) {
   if(wachboden!==null)boden=wachboden;
   var wirtschaftsboden=burgwirtschaftBoden(P.x,P.y);
   if(wirtschaftsboden!==null)boden=wirtschaftsboden;
+  var stallboden=vorburgstallBoden(P.x,P.y);
+  if(stallboden!==null)boden=stallboden;
   if (aufFaehre(P.x, P.y)) boden = FAEHRE.z + 0.05;
   var bfz = bfBoden(P.x, P.y, P.z - AUGE); if (bfz !== null) boden = bfz;
   if (GANG.drin) { var gzb = gangBoden(P.x, P.y); if (gzb !== null) { boden = gzb; bfz = gzb; } }
@@ -34337,7 +34492,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '89d8d932', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = '04a6f603', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
@@ -34468,7 +34623,7 @@ Promise.all([laden(BODEN), laden(KATLAS), laden(BATLAS), FATLAS ? laden(FATLAS) 
   if (!frei(P.x, P.y)) { outer: for (var r = 1; r < 40; r++) for (var a = 0; a < 6.28; a += 0.3) if (frei(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r)) { P.x += Math.cos(a) * r; P.y += Math.sin(a) * r; break outer; } }
   P.z = gel(P.x, P.y) + AUGE;
   if (BF && /[?&]bergfried=(tuer|oben|innen)/.test(Q)) zumBergfried(/[?&]bergfried=(\w+)/.exec(Q)[1], !/[?&]blick=/.test(Q));
-  begehbarWaehlen(); stadtbodenUnterBegehbaren(); burgkapellePlanen(); burgpalasPlanen(); burgkuechePlanen(); burgwachstubePlanen(); burgtorUndWirtschaftPlanen();
+  begehbarWaehlen(); stadtbodenUnterBegehbaren(); burgkapellePlanen(); burgpalasPlanen(); burgkuechePlanen(); burgwachstubePlanen(); burgtorUndWirtschaftPlanen(); vorburgstallPlanen();
   weltBauen(b[0], b[1], b[2], b[3]);
   if (typeof Gliederpuppe !== 'undefined') {
     var kind = spielerIstKind();
@@ -34508,7 +34663,24 @@ Promise.all([laden(BODEN), laden(KATLAS), laden(BATLAS), FATLAS ? laden(FATLAS) 
       P.blick = /[?&]baustelle=1(?:&|$)/.test(Q) ? Math.atan2(161.6-P.x,122.9-P.y) :
         Math.atan2(155.2-P.x,143.7-P.y);
     }
-    if (!BURGRUNDGANG_KARREN && /[?&]hof=werkunterstand(?:&|$)/.test(Q)) {
+    if (!BURGRUNDGANG_KARREN && /[?&]hof=innentorweg(?:&|$)/.test(Q)) {
+      P.x=174.65;P.y=109.07;
+      P.bodenZ=bodenHoehe(P.x,P.y);P.z=P.bodenZ+AUGE;
+      P.blick=Math.atan2(170.05-P.x,108.95-P.y);ANSICHT='ich';
+      if (BAULEITER_INNENTOR) P.nick=-.22;
+      if (/[?&]blick=kurve(?:&|$)/.test(Q)) {
+        P.x=167.9;P.y=109.12;
+        P.bodenZ=bodenHoehe(P.x,P.y);P.z=P.bodenZ+AUGE;
+        P.blick=Math.atan2(165.1-P.x,111.65-P.y);P.nick=-.35;
+      }
+      melden('INNERES BURGTOR · ABSTIEG ZUR VORBURG',10);
+    } else if (!BURGRUNDGANG_KARREN && VORBURGSTALL && /[?&]hof=vorburgstall(?:&|$)/.test(Q)) {
+      var stalltuer=VORBURGSTALL.tuer.mitte;
+      P.x=stalltuer[0];P.y=stalltuer[1]+3.1;
+      P.bodenZ=bodenHoehe(P.x,P.y);P.z=P.bodenZ+AUGE;
+      P.blick=Math.PI;ANSICHT='ich';
+      melden('VORBURG · PFERDESTALL',10);
+    } else if (!BURGRUNDGANG_KARREN && /[?&]hof=werkunterstand(?:&|$)/.test(Q)) {
       P.x=VORWERK43_UNTERSTAND.x;P.y=VORWERK43_UNTERSTAND.y-3.1;
       P.bodenZ=bodenHoehe(P.x,P.y);P.z=P.bodenZ+AUGE;
       P.blick=0;ANSICHT='ich';
