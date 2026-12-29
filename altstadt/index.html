@@ -22675,7 +22675,13 @@ function belegtKarte(art) {                        // grüne BELEGT-Karte zu Ohr
 // 24.10.: schlafen bis 6 Uhr – auf der Spieluhr selbst gerechnet. Vorher „Stunden draufrechnen“: in der Nacht der Zeitumstellung (Ende Oktober) wachte man um 5 auf.
 function morgenUm6() { var m = new Date(UHR.t); m.setHours(6, 0, 0, 0); if (m.getTime() <= UHR.t) m.setDate(m.getDate() + 1); return m.getTime(); }
 function hungerPlus(n) { AUFTRAG.hunger = Math.min(100, AUFTRAG.hunger + n * (KIND.an ? KIND_HUNGER : 1)); }   // alle Stellen, an denen der Hunger steigt, laufen hierüber
-var EPOCHE = /[?&]jahr=1400/.test(Q) ? 1400 : 2026;          // Z schaltet: heute <-> um 1400 (Stadtmauer, keine moderne Mainbrücke)
+/* 29.12.2026 (Andreas: „ok mach 1400 zum standard“). Vorher war 2026 der Standard, und wer einfach
+   pelczer.de/altstadt aufrief, landete in der heutigen Stadt - ohne Stadtmauer, ohne Burg, ohne
+   Vorburgstall, denn alles mit nur1400 wird beim Laden gar nicht erst gebaut. Ein neues Spiel
+   startete ohnehin schon immer mit ?jahr=1400 (drei Stellen weiter unten), der blanke Aufruf nicht.
+   Jetzt umgekehrt: 1400 ist der Normalfall, ?jahr=2026 (oder ?jahr=heute) holt die heutige Stadt.
+   Alte Links mit ?jahr=1400 wirken unveraendert weiter. */
+var EPOCHE = /[?&]jahr=(2026|heute)/.test(Q) ? 2026 : 1400;  // Z schaltet im Spiel um, baut aber nichts nach: nur1400-Teile entstehen beim Laden
 // Kleidung (09.10.): jede Puppe um 1400 zieht den Satz ihres Standes an, in den Farben ihres Schemas (Kittel = rumpf, Ärmel/Hemd = arm, Beinlinge = bein).
 // Nebenwirkung, gewollt: Codex ersetzt beim Anziehen die Körperformen durch einfache – eine Figur ~500 statt ~4000 Dreiecke.
 var KLEID_STAND = { gewand: 'bettler', trunkenbold: 'bettler', schiffer: 'knecht', steuermann: 'knecht', dorfbauer: 'knecht', faehrmann: 'knecht', treidler: 'knecht', haecker: 'knecht',
@@ -28899,8 +28905,12 @@ function tastenblattFuellen(el) { if (el && !el.__gefuellt) { el.innerHTML = tas
 var STARTSCHIRM = !/[?&](intro=0|probe=1)/.test(Q) && !(function () { try { return sessionStorage.getItem('wzf_gestartet'); } catch (e) { return null; } })();
 (function () { var s = document.getElementById('startschirm'); if (!STARTSCHIRM) return; s.hidden = false;
   function los(jahr) { try { sessionStorage.setItem('wzf_gestartet', '1'); } catch (e) {}
-    if (jahr === 1400 && EPOCHE !== 1400 && !/[?&]jahr=/.test(Q)) { location.search = (location.search ? location.search + '&' : '?') + 'jahr=1400'; return; }   // 1400 baut beim Laden mehr auf (Leute, Mauer) – also einmal neu laden
-    if (jahr !== 1400 && EPOCHE === 1400) { location.search = location.search.replace(/[?&]jahr=1400/, '').replace(/^&/, '?'); return; }
+    /* 29.12.: seit 1400 der Standard ist, muss BEIDE Richtungen der Parameter tragen. Vorher hiess
+       „heute“ schlicht „jahr=1400 raus“ - das waere jetzt eine Endlosschleife: ohne Parameter ist
+       wieder 1400, also wieder raus, also wieder laden. Darum jahrAus() und dann gezielt setzen. */
+    var jahrAus = function () { return location.search.replace(/[?&]jahr=[^&]*/g, '').replace(/^&/, '?'); };
+    if (jahr === 1400 && EPOCHE !== 1400) { location.search = jahrAus(); return; }                  // 1400 baut beim Laden mehr auf (Leute, Mauer) – also einmal neu laden
+    if (jahr !== 1400 && EPOCHE === 1400) { var s = jahrAus(); location.search = (s && s !== '?' ? s + '&' : '?') + 'jahr=2026'; return; }
     s.hidden = true; STARTSCHIRM = false; if (mausFangen()) weltCv.requestPointerLock(); }
   // 24.10. Kindermodus: „Ich bin neu hier“ → Name, Junge/Mädchen, los. Eigener Spielstand (wzf_k_spielstand); „Kindermodus aus“ klein unten.
   var kg = document.getElementById('kindGruss'), ka = document.getElementById('kindAnmeldung'), kAus = document.getElementById('kindAus'), wahlM = true;
@@ -34492,7 +34502,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = '04a6f603', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'bbbca0f6', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
