@@ -26659,7 +26659,7 @@ function umlandSaison() {                // dieselbe Einteilung, die Codex' Mode
 function umlandBaeumeBauen(nurTeil) {    // baut Codex' Modelle in der Jahreszeit von JETZT
   if (!UMLAND_BAUMLISTE) return 0;
   var liste = nurTeil || UMLAND_BAUMLISTE, vorher = WALD_KACHELN.length, saison = umlandSaison();
-  baumSatz(liste, false);
+  baumSatz(liste, false, true);        // immer in Kacheln, sonst bleiben die Meshes herrenlos
   for (var i = vorher; i < WALD_KACHELN.length; i++) { WALD_KACHELN[i].umland = true; WALD_KACHELN[i].saison = saison; }
   return WALD_KACHELN.length - vorher;
 }
@@ -26669,35 +26669,19 @@ function umlandBaeumeBauen(nurTeil) {    // baut Codex' Modelle in der Jahreszei
    Jahreszeit und werden nachgezogen, sobald man ihnen naeher kommt (umlandNachziehen aus der
    Spielschleife). Auf 700 m Entfernung sieht niemand, ob eine Buche Blaetter hat. */
 function umlandBaeumeNeu(maxKacheln) {
-  if (!UMLAND_BAUMLISTE) return 0;
   var saison = umlandSaison(), alt = [];
-  WALD_KACHELN.forEach(function (k, i) {
-    if (!k.umland || k.saison === saison) return;
-    alt.push({ i: i, k: k, d: Math.hypot(k.x - P.x, k.y - P.y) - k.r });
+  WALD_KACHELN.forEach(function (k) {
+    if (!k.umland || k.saison === saison || !k.liste) return;
+    alt.push({ k: k, d: Math.hypot(k.x - P.x, k.y - P.y) - k.r });
   });
   if (!alt.length) return 0;
   alt.sort(function (a, b) { return a.d - b.d; });            // die naechsten zuerst
   var nimm = maxKacheln ? alt.slice(0, maxKacheln)
            : alt.filter(function (e) { return e.d <= WELTREGLER.umlandSaisonSicht; });
-  if (!nimm.length) return 0;
-  var nah = [];
-  nimm.slice().sort(function (a, b) { return b.i - a.i; }).forEach(function (e) {
-    e.k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
-    WALD_KACHELN.splice(e.i, 1);
-    nah.push(e.k);
-  });
-  var teil = UMLAND_BAUMLISTE.filter(function (b) {
-    return nah.some(function (k) { return Math.hypot(b.x - k.x, b.y - k.y) <= k.r + 1; }); });
-  return teil.length ? umlandBaeumeBauen(teil) : 0;
+  var n = 0;
+  nimm.forEach(function (e) { if (kachelNeuBauen(e.k)) { e.k.saison = saison; n++; } });
+  return n;
 }
-/* 🔴 28.12., Andreas: „gehe neben die Stadtmauer und schaue Richtung Waldenhausen. Dort stehen
-   die Baeume von denen ich rede." Gemessen von dort: 87 Kacheln im Blickfeld, davon 79 noch im
-   Winter, die naechste 933 m weg. Die Sichtgrenze von 700 m war also viel zu knapp - in diesem
-   Spiel sieht man kilometerweit ueber das Maintal.
-   Die Grenze einfach hochzudrehen bringt den 7,7-Sekunden-Haenger zurueck. Stattdessen holt
-   umlandNachziehen() nach dem ersten Schub Bild fuer Bild ein paar weitere Kacheln nach, immer
-   die naechsten zuerst. Nach wenigen Sekunden steht die ganze Landschaft in der neuen
-   Jahreszeit, ohne dass ein einziges Bild stockt. */
 function umlandNachziehen() {
   umlandNachziehen.t = (umlandNachziehen.t || 0) + 1;
   if (umlandNachziehen.t % 20) return;
@@ -26712,6 +26696,85 @@ function unterholzNeuSaeen() {
   }
   unterholzBauen(wb.belegt, wb.raster, wb.deckung);
 }
+/* 🔴 28.12.2026, nach einem Tag, den Andreas an einem kahlen Sommerwald verloren hat.
+   Er hat den Grund benannt, bevor ich ihn hatte: „es sollte eine Baumanlaufstelle geben."
+
+   Die Vegetation wurde an DREI Stellen gebaut, die voneinander nichts wussten: die nahen
+   Baeume (WALD_MESHES), die Umlandkacheln (78.000 Instanzen aus einem eigenen baumSatz-Aufruf)
+   und Codex' Eiche/Buche/Birke mit ihrer eigenen, sauberen saison-Schnittstelle. Wer die
+   Jahreszeit umstellte, erwischte eine davon und meldete danach ehrlich „alles gruen".
+   Dreimal an einem Tag, jedes Mal ein anderes Drittel.
+
+   Darum tragen sich die Teile jetzt EIN, statt in jahreszeitPruefen aufgezaehlt zu werden.
+   Wer kuenftig ein Stueck Vegetation baut, haengt es hier an - und wird nicht mehr vergessen,
+   weil die Wache (tests/zeichnen.js) gegen genau diese Liste prueft. Ein Teil, das niemand
+   eingetragen hat, faellt dort auf, nicht erst Andreas. */
+var VEGETATION = [];
+function vegetationAnmelden(name, aufMonat, standJetzt) {
+  VEGETATION.push({ name: name, aufMonat: aufMonat, stand: standJetzt || null });
+}
+function vegetationAufMonat(m) {               // die eine Tuer: stell dich auf diesen Monat ein
+  var fehler = [];
+  VEGETATION.forEach(function (v) {
+    try { v.aufMonat(m); } catch (e) { fehler.push(v.name + ': ' + e.message); schleifeFehler('jahreszeit-' + v.name, e); }
+  });
+  return fehler;
+}
+function vegetationStand() {                   // was steht gerade auf welchem Monat? fuer die Wache
+  return VEGETATION.map(function (v) {
+    return { name: v.name, stand: v.stand ? v.stand() : null };
+  });
+}
+vegetationAnmelden('baeume-nah', function () { baeumeNeuZeichnen(); },
+  function () { return JAHRESZEIT_MONAT; });
+vegetationAnmelden('baeume-umland', function () { umlandBaeumeNeu(); },
+  function () {   // offen heisst: Kacheln, die noch eine andere Jahreszeit tragen
+    var s = umlandSaison(), offen = 0;
+    WALD_KACHELN.forEach(function (k) { if (k.umland && k.saison !== s) offen++; });
+    return offen ? 'noch ' + offen + ' Kacheln in alter Jahreszeit' : s;
+  });
+vegetationAnmelden('unterholz', function () { unterholzNeuSaeen(); });
+vegetationAnmelden('gras', function () { grasBauen(null); });
+vegetationAnmelden('brombeeren', function () { brombeerenNeu(); });
+/* 🔴 28.12. abends, vierter und schwerster Fund. In gaertenBauen steht in Zeile ~4674:
+     if (winter && g.art !== 'gemuese') return;
+   Im Winter werden Kraeuter- und Rosengaerten GAR NICHT bepflanzt, Bohnenstangen, Salat und
+   Rueben fehlen, Aepfel gibt es nur von Juli bis September. Und gaertenBauen() wurde beim
+   Jahreszeitwechsel nie gerufen (gemessen: null Aufrufe). Wer an einem Wintertag lud, hatte
+   das ganze Spieljahr ueber leere Kraeutergaerten - auf einem Zweig, der kraeuterkunde heisst.
+
+   Hier haengt als einzigem Vegetationsteil Spielzustand dran, darum mit Vorsicht:
+   - leerBis (wann ein abgeerntetes Beet wieder traegt) kommt beim Bauen ohnehin aus dem
+     Spielstand (st.gartenErnte), wird aber zusaetzlich gerettet, falls seit dem letzten
+     Speichern geerntet wurde. Sonst waere der Monatswechsel ein Erntetrick.
+   - Jeder Fund steht in ZWEI Listen (FUNDE und GARTENFUNDE, dasselbe Objekt). Die alten
+     muessen aus FUNDE raus, sonst sammelt man Geister.
+   - Die Geometrien werden NICHT disposed: die Pflanzen kommen aus Sammeln und teilen sie.
+     Genau das hat am 27.12. schon einmal die ganze Welt schwarz gemacht. */
+function gaertenNeu() {
+  if (!GARTENGRUPPE) return 0;
+  var merk = {};
+  GARTENFUNDE.forEach(function (f) { merk[f.gartenId] = { weg: f.weg, leerBis: f.leerBis }; });
+  var alt = GARTENFUNDE;
+  for (var i = FUNDE.length - 1; i >= 0; i--) if (alt.indexOf(FUNDE[i]) >= 0) FUNDE.splice(i, 1);
+  GARTENFUNDE = [];
+  szene.remove(GARTENGRUPPE);
+  GARTENGRUPPE = null;
+  gaertenBauen();
+  GARTENFUNDE.forEach(function (f) {
+    var m = merk[f.gartenId]; if (!m) return;
+    if (m.weg) f.weg = true;
+    if (m.leerBis > (f.leerBis || 0)) f.leerBis = m.leerBis;
+    if (f.m) f.m.visible = !f.weg && (!f.leerBis || f.leerBis <= UHR.t);
+  });
+  return GARTENFUNDE.length;
+}
+vegetationAnmelden('gaerten', function () { gaertenNeu(); },
+  function () { return GARTENFUNDE.length + ' Funde'; });
+vegetationAnmelden('hecken', function () { heckenNeu(); },
+  function () {   // wie viele Strauchkacheln stehen gerade?
+    var n = 0; WALD_KACHELN.forEach(function (k) { if (k.strauch) n++; }); return n + ' Kacheln'; });
+
 function jahreszeitPruefen() {                 // aus der Spielschleife, vergleicht eine Zahl
   var m = new Date(himmelsZeit()).getMonth();
   if (m === JAHRESZEIT_MONAT) return;
@@ -26720,19 +26783,34 @@ function jahreszeitPruefen() {                 // aus der Spielschleife, verglei
      wird verglichen, auch beim allerersten Durchgang. */
   if (JAHRESZEIT_MONAT < 0) return;
   JAHRESZEIT_MONAT = m;
-  try { baeumeNeuZeichnen(); } catch (e) { schleifeFehler('jahreszeit-baeume', e); }
-  try { umlandBaeumeNeu(); } catch (e) { schleifeFehler('jahreszeit-umland', e); }
-  try { unterholzNeuSaeen(); } catch (e) { schleifeFehler('jahreszeit-unterholz', e); }
-  try { grasBauen(null); } catch (e) { schleifeFehler('jahreszeit-gras', e); }
+  vegetationAufMonat(m);
 }
 function baeumeJahrPruefen() {                 // aus der Spielschleife, prüft nur eine Zahl
   if (!WALD_WUCHS || EPOCHE !== 1400) return;
   if (baumJahre() !== WALD_JAHR) { try { baeumeWachsen(false); } catch (e) { schleifeFehler('baumwuchs', e); } }
 }
-function baumSatz(liste, reich) { if (liste.length <= 3000) return baumSatzBlock(liste, reich, null);
+/* 🔴 28.12. nachts, und das war ein Leck in MEINEM Fix von heute Nachmittag (6c7a75a).
+   Unter 3000 Baeumen legte baumSatz keine Kachel an, sondern gab die Meshes nur zurueck. Beim
+   Jahreszeit-Nachziehen sind die Teillisten aber IMMER klein - also landeten die neuen Baeume
+   in der Szene, ohne dass eine Kachel sie kannte: nie wieder ausblendbar, nie wieder
+   abraeumbar. Gemessen nach einem Monatswechsel: 351 herrenlose Meshes mit 20,5 Mio Ecken
+   gegen 51 in einer frisch gebauten Welt. Darum kann der Aufrufer die Kachelung jetzt
+   erzwingen (immerKacheln). */
+function baumSatz(liste, reich, immerKacheln) { if (!immerKacheln && liste.length <= 3000) return baumSatzBlock(liste, reich, null);
   var K = {}, alle = []; liste.forEach(function (b) { var k = Math.floor(b.x / 300) + ',' + Math.floor(b.y / 300); (K[k] = K[k] || []).push(b); });
   Object.keys(K).forEach(function (k) { var L = K[k], cx = 0, cy = 0, cz = 0; L.forEach(function (b) { cx += b.x; cy += b.y; cz += b.z; }); cx /= L.length; cy /= L.length; cz /= L.length; var r = 0; L.forEach(function (b) { r = Math.max(r, Math.hypot(b.x - cx, b.y - cy)); });
-    var ms = baumSatzBlock(L, reich, { x: cx, y: cy, z: cz, r: r + 20 }); WALD_KACHELN.push({ x: cx, y: cy, r: r, m: ms }); alle = alle.concat(ms); }); return alle; }
+    var ms = baumSatzBlock(L, reich, { x: cx, y: cy, z: cz, r: r + 20 }); WALD_KACHELN.push({ x: cx, y: cy, z: cz, r: r, m: ms, liste: L, reich: reich }); alle = alle.concat(ms); }); return alle; }
+/* 🔴 28.12. nachts. Eine Kachel baut sich selbst neu, aus genau der Liste, aus der sie
+   entstanden ist. Mein erster Nachzieh-Ansatz hat statt dessen die Baeume im Umkreis der
+   geloeschten Kachel gesucht und neu gekachelt - der Radius greift aber ueber die
+   300-m-Rastergrenzen, also wurden Nachbarbaeume mitgenommen und bekamen eigene Teilkacheln.
+   Gemessen: aus 289 Umlandkacheln wurden nach einem Monatswechsel 1.068. */
+function kachelNeuBauen(k) {
+  if (!k.liste) return false;
+  k.m.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
+  k.m = baumSatzBlock(k.liste, k.reich, { x: k.x, y: k.y, z: k.z, r: k.r + 20 });
+  return true;
+}
 function waldKachelnWeiter() { if (!WALD_KACHELN.length) return; waldKachelnWeiter.t = (waldKachelnWeiter.t || 0) + 1; if (waldKachelnWeiter.t % 30) return;
   var sicht = Math.min(kamera.far, szene.fog ? szene.fog.far : 1e9) + 40;
   WALD_KACHELN.forEach(function (k) { var d = Math.hypot(k.x - P.x, k.y - P.y) - k.r;
@@ -27045,7 +27123,7 @@ function gaertenBauen() {
     pflanze.rotation.y = r * 6;
     pflanze.scale.setScalar(groesse);
     var ernte = pflanze.userData.ernte || pflanze;
-    ernte.visible = leerBis <= UHR.t;
+    ernte.visible = !leerBis || leerBis <= UHR.t;   /* 🔴 28.12.: nicht nur <=. leerBis 0 heisst „nie geerntet" und muss immer sichtbar sein - mit datum=1400-.. ist UHR.t NEGATIV (Zeit vor 1970), und 0 <= negativ ist falsch. Damit waren in jedem Testlauf mit datum= alle 820 Gartenfunde unsichtbar. Im Spiel faellt es nicht auf, weil die Uhr dort auf heute steht; es verfaelscht nur jede Messung. */
     GARTENGRUPPE.add(pflanze);
     var fund = { art: art, x: x, y: y, m: ernte, gartenId: ort, leerBis: leerBis };
     FUNDE.push(fund);
@@ -27493,18 +27571,51 @@ function brombeerenBauen(liste) {               // dichte Brombeerhecken: 4–6 
   });
   var mB = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), ballen.length);
   ballen.forEach(function (t, i) { var v = V(t[0], t[1], t[2]); E.set(0, t[6], 0); Q.setFromEuler(E); S3.set(t[3], t[4], t[5]); P3.set(v[0], v[1], v[2]); M4.compose(P3, Q, S3); mB.setMatrixAt(i, M4); C.setHex(t[7]); mB.setColorAt(i, C); });
-  mB.instanceColor.needsUpdate = true; mB.castShadow = true; mB.receiveShadow = true; szene.add(mB);
+  mB.instanceColor.needsUpdate = true; mB.castShadow = true; mB.receiveShadow = true; szene.add(mB); BROMBEER_MESHES.push(mB);
   if (beeren.length) { var mE = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), new THREE.MeshLambertMaterial({ color: 0xffffff }), beeren.length);
-    beeren.forEach(function (t, i) { var v = V(t[0], t[1], t[2]); M4.makeTranslation(v[0], v[1], v[2]); mE.setMatrixAt(i, M4); C.setHex(t[3]); mE.setColorAt(i, C); }); mE.instanceColor.needsUpdate = true; szene.add(mE); }
+    beeren.forEach(function (t, i) { var v = V(t[0], t[1], t[2]); M4.makeTranslation(v[0], v[1], v[2]); mE.setMatrixAt(i, M4); C.setHex(t[3]); mE.setColorAt(i, C); }); mE.instanceColor.needsUpdate = true; szene.add(mE); BROMBEER_MESHES.push(mE); }
   BROMBEEREN = liste;
 }
-var BROMBEEREN = [];
-function heckenstraeucherBauen(anker, hoehe, passt, ort, detail) {
-  if (!window.Sammeln || !Sammeln.schlehe || !anker.length) return;
+var BROMBEEREN = [], BROMBEER_MESHES = [];
+/* 🔴 28.12. abends, zweiter Fund derselben Familie. Gemessen: Welt im Dezember gebaut, dann in
+   den Juli gesprungen - brombeerenBauen() wurde NULL mal gerufen. Die Beeren entstehen aber nur
+   zwischen Juli und September (monat >= 6 && monat <= 9), also hatte jeder, der an einem
+   Wintertag lud, das ganze Spieljahr ueber keine einzige Brombeere. Nicht nur eine Farbe: ein
+   fehlendes Sammelgut. */
+function brombeerenNeu() {
+  if (!BROMBEEREN.length) return 0;
+  BROMBEER_MESHES.forEach(function (m) { szene.remove(m); if (m.geometry) m.geometry.dispose(); });
+  BROMBEER_MESHES = [];
+  var liste = BROMBEEREN;
+  brombeerenBauen(liste);
+  return BROMBEER_MESHES.length;
+}
+/* 🔴 28.12. abends, dritter Fund derselben Familie. Gemessen wie bei den Brombeeren: Welt im
+   Dezember gebaut, Sprung in den Juli - heckenstraeucherBauen() wurde NULL mal gerufen. Schlehe,
+   Weissdorn und Holunder haben eigene Jahreszeiten (winter / bluete / sommer / herbst) und
+   stehen im Kraeuterbuch unter „HECKE UND WALDRAND", sind also Sammelgut. Wer im Winter lud,
+   sah die Bluete nie.
+   Statt die drei Aufrufstellen zu kennen, merkt sich die Funktion ihre eigenen Aufrufe und
+   spielt sie beim Jahreszeitwechsel nach. Wer kuenftig eine vierte Hecke pflanzt, ist damit
+   von selbst dabei - genau das war heute das Problem. */
+var HECKEN_PLAETZE = [];
+function heckenstraeucherBauen(anker, hoehe, passt, ort, detail, fertig) {
+  if (!window.Sammeln || !Sammeln.schlehe) return;
+  if (!fertig && !anker.length) return;
   var monat = new Date(himmelsZeit()).getMonth();
   var matrix = new THREE.Matrix4();
   var p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
-  var arten = [{ name: 'Schlehen', bauen: Sammeln.schlehe, bluete: 3, punkte: [] },
+  /* 🔴 28.12. abends, und das hier war ein Fehler von mir, den erst die Messung zeigte:
+     Erst wollte ich beim Jahreszeitwechsel einfach die AUFRUFE nachspielen. Ergebnis gemessen:
+     137 Kachen wurden zu 116. Der Grund steht zwei Zeilen tiefer - passt() fragt frei(), und
+     beim Weltaufbau ist die Welt leerer als spaeter. Nachspielen heisst also NEU AUSWUERFELN,
+     und 21 Hecken waeren beim ersten Monatswechsel fuer immer verschwunden.
+     Darum ist das Platzieren jetzt vom Bauen getrennt: die ausgewuerfelten Punkte werden einmal
+     gemerkt, der Neubau nimmt genau sie und baut nur die Modelle in der neuen Jahreszeit. */
+  var arten;
+  if (fertig) arten = fertig;
+  else {
+  arten = [{ name: 'Schlehen', bauen: Sammeln.schlehe, bluete: 3, punkte: [] },
     { name: 'Weißdorn', bauen: Sammeln.weissdorn, bluete: 4, punkte: [] },
     { name: 'Holunder', bauen: Sammeln.holunder, bluete: 5, punkte: [] }].filter(function (art) { return art.bauen; });
   anker.forEach(function (b) {
@@ -27522,6 +27633,8 @@ function heckenstraeucherBauen(anker, hoehe, passt, ort, detail) {
       Array.prototype.push.apply(art.punkte, gruppe);
     }
   });
+  HECKEN_PLAETZE.push({ arten: arten, hoehe: hoehe, ort: ort, detail: detail });
+  }
   arten.forEach(function (art) {
     if (!art.punkte.length) return;
     var saison = monat < 2 || monat === 11 ? 'winter' : monat === art.bluete ? 'bluete' : monat >= 7 ? 'herbst' : 'sommer';
@@ -27564,6 +27677,19 @@ function heckenstraeucherBauen(anker, hoehe, passt, ort, detail) {
     WALD_KACHELN.push({ x: cx, y: cy, r: rad + 4, m: [m], strauch: true });
     });
   });
+}
+function heckenNeu() {
+  if (!HECKEN_PLAETZE.length) return 0;
+  var weg = 0;
+  for (var i = WALD_KACHELN.length - 1; i >= 0; i--) {
+    var k = WALD_KACHELN[i]; if (!k.strauch) continue;
+    k.m.forEach(function (m) { szene.remove(m); });     // Geometrie gehoert dem Modell aus Sammeln, nicht uns: nicht disposen
+    WALD_KACHELN.splice(i, 1); weg++;
+  }
+  HECKEN_PLAETZE.forEach(function (pl) {
+    heckenstraeucherBauen(null, pl.hoehe, null, pl.ort, pl.detail, pl.arten);
+  });
+  return weg;
 }
 function heckenstraeucherWaldrand(liste, rasterweite, hoehe, passt, detail) {
   var raster = {}, anker = [], richtungen = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -29010,7 +29136,7 @@ function grasZeigen() {                           // nur Kacheln in der Nähe �
 function gaertenZeigen() {
   if (GARTENGRUPPE) GARTENGRUPPE.visible = EPOCHE === 1400;
   KRAMGRUPPE.visible = EPOCHE === 1400;
-  if (EPOCHE === 1400) GARTENFUNDE.forEach(function (f) { f.m.visible = f.leerBis <= UHR.t; });
+  if (EPOCHE === 1400) GARTENFUNDE.forEach(function (f) { f.m.visible = !f.leerBis || f.leerBis <= UHR.t; });
 }
 function brunnenZeigen() { if (BRUNNEN) BRUNNEN.forEach(function (b) { if (b.gAlt) { b.gAlt.visible = EPOCHE === 1400; b.gNeu.visible = EPOCHE !== 1400; } }); }
 function leuteAufstellen() {                    // Schiffer hinter dem Maintor, Pfarrer am Portal der Stiftskirche, Marktmann am Marktplatz, Wachen an den Toren
@@ -34184,7 +34310,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'c64f1c8c', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'a1cca5f6', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
