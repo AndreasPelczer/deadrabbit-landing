@@ -25484,8 +25484,10 @@ var WELTREGLER = (function () {
       name: 'Schaustuecke sichtbar bis', hilfe: 'Jedes Stueck haengt in der Sichtweiten-Kachelung wie das Unterholz: weiter weg wird es abgeschaltet und kostet nichts.' },
     { k: 'umlandSaisonSicht', standard: 700, min: 100, max: 3000, schritt: 50, einheit: 'm',
       name: 'Umlandbaeume neu belaubt bis', hilfe: 'Beim Jahreszeitwechsel werden Codex\u2019 Eichen, Buchen und Birken neu gebaut - alle 87.911 auf einmal kosten 7,7 Sekunden Standbild. Bis hierher passiert es sofort, weiter draussen erst, wenn man hinkommt.' },
-    { k: 'umlandSaisonSchub', standard: 4, min: 1, max: 40, schritt: 1, einheit: 'Kacheln',
-      name: 'Jahreszeit nachziehen je Schub', hilfe: 'Nach dem Jahreszeitwechsel werden die entfernten Waldkacheln Stueck fuer Stueck nachgezogen, die naechsten zuerst. Mehr je Schub heisst schneller fertig, aber groessere Ruckler.' },
+    { k: 'umlandSaisonBudget', standard: 6, min: 1, max: 60, schritt: 1, einheit: 'ms je Bild',
+      name: 'Jahreszeit nachziehen, Zeitbudget', hilfe: 'Wie viel Rechenzeit je Bild das Nachziehen der Umland-Waldkacheln bekommen darf. Eine Kachel kostet 0,3 ms (gemessen 29.12.), alle 289 zusammen rund 87 ms - bei 6 ms je Bild ist das Umland in unter einer Sekunde umgestellt. Hoeher heisst schneller fertig, aber ein Bild kann ins Stocken geraten. 1 = ganz vorsichtig.' },
+    { k: 'umlandSaisonSchub', standard: 40, min: 1, max: 200, schritt: 1, einheit: 'Kacheln',
+      name: 'Jahreszeit nachziehen, Hoechstzahl', hilfe: 'Notbremse: hoechstens so viele Waldkacheln in einem Bild, auch wenn das Zeitbudget noch etwas uebrig haette. Die naechsten kommen zuerst dran. Bis zum 29.12. war das die einzige Bremse und stand auf 4 je 20 Bilder - das Umland brauchte 24 Sekunden.' },
     { k: 'unterholzSicht', standard: 95, min: 25, max: 500, schritt: 5, einheit: 'm',
       name: 'Unterholz sichtbar bis', hilfe: 'Knie- bis hufthoch - weiter weg sieht man davon ohnehin nichts, und jeder Meter mehr kostet.' },
     { k: 'waldGras', standard: 0.3, min: 0, max: 1, schritt: 0.05, einheit: 'Anteil',
@@ -26783,7 +26785,8 @@ function umlandBaeumeBauen(nurTeil) {    // baut Codex' Modelle in der Jahreszei
    Also werden nur die Kacheln in Sichtweite sofort erneuert; die fernen behalten ihre alte
    Jahreszeit und werden nachgezogen, sobald man ihnen naeher kommt (umlandNachziehen aus der
    Spielschleife). Auf 700 m Entfernung sieht niemand, ob eine Buche Blaetter hat. */
-function umlandBaeumeNeu(maxKacheln) {
+var UMLAND_NACHZUG = false;                    // steht etwas aus? spart das Suchen in jedem Bild
+function umlandBaeumeNeu(maxKacheln, budgetMs) {
   var saison = umlandSaison(), alt = [];
   WALD_KACHELN.forEach(function (k) {
     if (!k.umland || k.saison === saison || !k.liste) return;
@@ -26793,14 +26796,24 @@ function umlandBaeumeNeu(maxKacheln) {
   alt.sort(function (a, b) { return a.d - b.d; });            // die naechsten zuerst
   var nimm = maxKacheln ? alt.slice(0, maxKacheln)
            : alt.filter(function (e) { return e.d <= WELTREGLER.umlandSaisonSicht; });
-  var n = 0;
-  nimm.forEach(function (e) { if (kachelNeuBauen(e.k)) { e.k.saison = saison; n++; } });
+  /* 🔴 29.12.2026 (Andreas: „dann mit U auf einen Monat vor oder zurueck und die Belaubung ist da.
+     Also funktioniert es und nicht auf einmal. Warum?“). Gemessen statt geschaetzt - eine Umlandkachel
+     neu zu bauen kostet 0,3 ms, zehn am Stueck 2,2 bis 4,6 ms, alle 289 zusammen rund 87 ms. Mein
+     Nachzug von gestern Abend verteilte diese 87 ms auf 24 Sekunden (4 Kacheln je 20 Bilder), also
+     etwa dreihundertmal vorsichtiger als noetig - aus Angst vor einem Ruckler, den ich nie gemessen
+     hatte. Solange sah Andreas kahle Baeume und hielt es fuer kaputt. Darum jetzt ein ZEITBUDGET:
+     so viele Kacheln je Bild, wie in ein paar Millisekunden hineingehen. Mindestens eine, sonst
+     stuende der Nachzug bei knappem Budget still. */
+  var n = 0, t0 = budgetMs ? performance.now() : 0;
+  for (var i = 0; i < nimm.length; i++) {
+    if (budgetMs && n && performance.now() - t0 >= budgetMs) break;
+    if (kachelNeuBauen(nimm[i].k)) { nimm[i].k.saison = saison; n++; }
+  }
   return n;
 }
 function umlandNachziehen() {
-  umlandNachziehen.t = (umlandNachziehen.t || 0) + 1;
-  if (umlandNachziehen.t % 20) return;
-  umlandBaeumeNeu(WELTREGLER.umlandSaisonSchub);
+  if (!UMLAND_NACHZUG) return;                 // nichts offen: nicht einmal suchen gehen
+  if (!umlandBaeumeNeu(WELTREGLER.umlandSaisonSchub, WELTREGLER.umlandSaisonBudget)) UMLAND_NACHZUG = false;
 }
 function unterholzNeuSaeen() {
   var wb = window.__waldboden; if (!wb || !wb.belegt) return;
@@ -26842,7 +26855,7 @@ function vegetationStand() {                   // was steht gerade auf welchem M
 }
 vegetationAnmelden('baeume-nah', function () { baeumeNeuZeichnen(); },
   function () { return JAHRESZEIT_MONAT; });
-vegetationAnmelden('baeume-umland', function () { umlandBaeumeNeu(); },
+vegetationAnmelden('baeume-umland', function () { UMLAND_NACHZUG = true; umlandBaeumeNeu(); },
   function () {   // offen heisst: Kacheln, die noch eine andere Jahreszeit tragen
     var s = umlandSaison(), offen = 0;
     WALD_KACHELN.forEach(function (k) { if (k.umland && k.saison !== s) offen++; });
@@ -34502,7 +34515,7 @@ var SCHLEIFE_FEHLER = {};   // 12.10.: ein Fehler in einem Teil darf das Spiel n
 // ---- Koop (12.10. Stufe 1, 24.10. Stufe 2 – docs/AUFTRAG-KOOP-STUFE2.md, Codex AUFTRAG36 Schritt 0–4) ----
 // Stufe 2: zwei Geräte verbinden sich per Zettel (WebRTC, koop-webrtc.js) und sehen einander als Koop.figur. ?koop=1 (Tabs auf einem Rechner, BroadcastChannel) bleibt als Abkürzung zum Testen.
 // Noch ohne gemeinsame Uhr und Welt (AUFTRAG37): jeder spielt in seiner eigenen Stadt und Uhrzeit.
-var BAUSTAND = 'bbbca0f6', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
+var BAUSTAND = 'ca639d56', KOOP = { raum: null, figuren: {}, tabs: /[?&]koop=1/.test(location.search), stern: null, art: null, gastNr: 0, satz: null, satzI: 0, winkte: false };
 var KOOP_FARBEN = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd68910, 0x8e44ad];
 var KOOP_PROBE = 'Probe: Jeder spielt noch in seiner eigenen Stadt und Uhrzeit – ihr seht euch, aber Leute, Markt und Uhr sind noch nicht gemeinsam.';
 function koopName() { var n = KIND.an && KIND.name ? kindRufname('') : spielerName(); return (n || ['Hans', 'Grete', 'Kunz', 'Els', 'Peter'][Math.floor(Math.random() * 5)]).slice(0, 32); }
